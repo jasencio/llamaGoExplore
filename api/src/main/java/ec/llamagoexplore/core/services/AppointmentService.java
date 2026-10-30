@@ -1,0 +1,68 @@
+package ec.llamagoexplore.core.services;
+
+import ec.llamagoexplore.core.models.Appointment;
+import ec.llamagoexplore.core.models.Route;
+import ec.llamagoexplore.core.models.User;
+import ec.llamagoexplore.core.repository.AppointmentRepository;
+import ec.llamagoexplore.core.repository.RouteRepository;
+import ec.llamagoexplore.core.repository.UserRepository;
+import ec.llamagoexplore.core.utils.SessionUtils;
+import lombok.AllArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+@AllArgsConstructor
+public class AppointmentService {
+
+    private final AppointmentRepository appointmentRepository;
+    private final UserRepository userRepository;
+    private final RouteRepository routeRepository;
+
+    public List<Appointment> getTouristAppointments() {
+        User user = SessionUtils.getUserOnSession();
+        return appointmentRepository.findByTouristId(user.getId());
+    }
+
+    public List<Appointment> getTouristGuideAppointments() {
+        User user = SessionUtils.getUserOnSession();
+        return appointmentRepository.findByTouristGuideId(user.getId());
+    }
+
+    public Appointment assignGuideAppointment(String idAppointment, String idTouristGuide) {
+
+
+        Optional<Appointment> appointment = appointmentRepository.findById(idAppointment);
+
+        if (appointment.isPresent()) {
+            Appointment _appointment = appointment.get();
+            if (_appointment.getTouristGuide() == null) {
+                _appointment.setTouristGuide(findUser(idTouristGuide));
+            }
+            return appointmentRepository.save(_appointment);
+        }
+        return null;
+    }
+
+    private User findUser(String idUser) {
+        if (idUser != null) {
+            Optional<User> user = userRepository.findById(idUser);
+            if (user.isPresent()) {
+                return user.get();
+            }
+        }
+        return null;
+    }
+
+    private Route findRoute(String idRoute) {
+        if (idRoute != null) {
+            Optional<Route> route = routeRepository.findById(idRoute);
+            if (route.isPresent()) {
+                return route.get();
+            }
+        }
+        return null;
+    }
+}
