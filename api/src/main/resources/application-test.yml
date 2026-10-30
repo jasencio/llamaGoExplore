@@ -1,0 +1,36 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: core
+  data:
+    mongodb:
+      uri: ${TEST_MONGO_URI:mongodb://localhost:27017/llamagoexplore_test}
+    redis:
+      host: ${TEST_REDIS_HOST:localhost}
+      port: ${TEST_REDIS_PORT:6379}
+      password: "${TEST_REDIS_PASSWORD:}"
+  mail:
+    host: ${TEST_MAIL_HOST:localhost}
+    port: ${TEST_MAIL_PORT:1025}
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+            required: false
+
+security:
+  jwt:
+    secret-key: ${TEST_JWT_SECRET_KEY:MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=}
+    expiration-time: 24
+
+aws:
+  accessKey: ${TEST_AWS_ACCESS_KEY:test-access-key}
+  secretKey: ${TEST_AWS_SECRET_KEY:test-secret-key}
+  bucketName: ${TEST_AWS_BUCKET_NAME:test-bucket}
+  region: ${TEST_AWS_REGION:us-east-1}

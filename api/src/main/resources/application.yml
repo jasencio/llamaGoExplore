@@ -1,0 +1,8 @@
+spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:prod}
+
+app:
+  migrations:
+    workflow-demo:
+      enabled: ${SEED_WORKFLOW_DATA:false}
