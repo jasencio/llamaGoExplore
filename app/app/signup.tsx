@@ -1,28 +1,39 @@
 import React, { useEffect, useState } from "react";
-import { View, TouchableOpacity, StyleSheet } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
-import { Text, TextInput, Button, Checkbox } from "react-native-paper";
-import { Controller, useForm } from "react-hook-form";
+import {
+  Button,
+  Checkbox,
+  HelperText,
+  Text,
+  TextInput,
+} from "react-native-paper";
+import { Controller, ControllerRenderProps, useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { fetchSignup } from "@/slices/loginSlice";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch } from "@/store";
-import { loadingSelector } from "@/selectors/sessionSelector";
-import LoadingOverlay from "@/components/LoadingOverlay";
-import { sessionDataSelector } from "@/selectors/sessionSelector";  
+import { loadingSelector, sessionDataSelector } from "@/selectors/sessionSelector";
+import AuthLayout, {
+  AUTH_COLORS,
+  AuthErrorBanner,
+  authFormStyles,
+} from "@/components/AuthLayout";
 
 const userSchema = z
   .object({
-    name: z.string().min(2, "El nombre es requerido"),
-    phone: z.string().min(10, "El telefono es requerido"),
-    email: z.string().email("Correo inválido"),
+    name: z.string().trim().min(2, "Ingresa tu nombre"),
+    phone: z
+      .string()
+      .regex(/^[0-9]{10,15}$/, "Ingresa un teléfono de 10 a 15 dígitos"),
+    email: z.string().email("Correo electrónico inválido"),
     password: z
       .string()
       .min(6, "La contraseña debe tener al menos 6 caracteres"),
     confirmPassword: z
       .string()
-      .min(6, "La confirmación de la contraseña es requerida"),
+      .min(1, "Confirma tu contraseña"),
     acceptTerms: z.literal(true, {
       errorMap: () => ({ message: "Debes aceptar los términos y condiciones" }),
     }),
@@ -39,6 +50,7 @@ const SignUpScreen = () => {
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [signupError, setSignupError] = useState<string | null>(null);
 
   const dispatch = useDispatch<AppDispatch>();
   const isLoading = useSelector(loadingSelector);
@@ -60,205 +72,286 @@ const SignUpScreen = () => {
     },
   });
 
-  const onSubmit = (data: UserFormData) => {
-    if (!data.acceptTerms) {
-      return;
+  // Return to the screen that asked for an account (e.g. a route detail), or home
+  const leaveSignup = React.useCallback(() => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/home");
     }
+  }, [router]);
+
+  const onSubmit = async (data: UserFormData) => {
+    setSignupError(null);
     const signupRequest = {
-      name: data.name,
-      email: data.email,
+      name: data.name.trim(),
+      email: data.email.trim(),
       phone: data.phone,
       password: data.password,
     };
-    dispatch(fetchSignup(signupRequest));
+    try {
+      await dispatch(fetchSignup(signupRequest)).unwrap();
+    } catch {
+      setSignupError(
+        "No pudimos crear tu cuenta. Revisa si el correo ya está registrado e inténtalo de nuevo."
+      );
+    }
   };
+
+  const submit = () => handleSubmit(onSubmit)();
 
   useEffect(() => {
     if (sessionData) {
-      router.replace("/home");
+      leaveSignup();
     }
-  }, [sessionData]);
+  }, [sessionData, leaveSignup]);
+
+  // Clears the server error once the user edits the form
+  const withClearError =
+    (onChange: ControllerRenderProps<UserFormData>["onChange"]) =>
+    (text: string) => {
+      setSignupError(null);
+      onChange(text);
+    };
 
   return (
-    <View
-      style={{
-        flex: 1,
-        padding: 20,
-        backgroundColor: "white",
-        justifyContent: "center",
-      }}
+    <AuthLayout
+      title="Crear cuenta"
+      subtitle="Regístrate para agendar visitas guiadas"
+      onExplore={leaveSignup}
+      isLoading={isLoading}
+      compactBrand
+      footer={
+        <>
+          <Text variant="bodyMedium" style={authFormStyles.mutedText}>
+            ¿Ya tienes una cuenta?
+          </Text>
+          <Button
+            mode="text"
+            compact
+            onPress={() => router.replace("/login")}
+            disabled={isLoading}
+          >
+            Iniciar sesión
+          </Button>
+        </>
+      }
     >
+      {signupError && <AuthErrorBanner message={signupError} />}
 
-      <LoadingOverlay visible={isLoading} message="Espere..." />
-
-      <Text variant="headlineLarge" style={{ fontWeight: "bold" }}>
-        Crear Cuenta
+      {/* Personal details */}
+      <Text variant="labelLarge" style={styles.sectionTitle}>
+        Datos personales
       </Text>
-      <Text style={{ color: "#666", marginBottom: 20 }}>
-        Crear una cuenta y empezar a usar la aplicación
+
+      <Controller
+        control={control}
+        name="name"
+        render={({ field: { onChange, onBlur, value } }) => (
+          <TextInput
+            label="Nombre completo"
+            value={value}
+            onChangeText={withClearError(onChange)}
+            onBlur={onBlur}
+            mode="outlined"
+            outlineStyle={authFormStyles.inputOutline}
+            style={authFormStyles.input}
+            error={!!errors.name}
+            left={<TextInput.Icon icon="account-outline" />}
+            autoCapitalize="words"
+            autoComplete="name"
+            textContentType="name"
+          />
+        )}
+      />
+      <HelperText type="error" visible={!!errors.name}>
+        {errors.name?.message}
+      </HelperText>
+
+      <Controller
+        control={control}
+        name="phone"
+        render={({ field: { onChange, onBlur, value } }) => (
+          <TextInput
+            label="Teléfono"
+            value={value}
+            onChangeText={withClearError(onChange)}
+            onBlur={onBlur}
+            mode="outlined"
+            outlineStyle={authFormStyles.inputOutline}
+            style={authFormStyles.input}
+            error={!!errors.phone}
+            left={<TextInput.Icon icon="phone-outline" />}
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            textContentType="telephoneNumber"
+            maxLength={15}
+          />
+        )}
+      />
+      <HelperText type="error" visible={!!errors.phone}>
+        {errors.phone?.message}
+      </HelperText>
+
+      {/* Account details */}
+      <Text variant="labelLarge" style={[styles.sectionTitle, styles.sectionSpacing]}>
+        Datos de acceso
       </Text>
 
       <Controller
         control={control}
         name="email"
-        render={({ field: { onChange, value } }) => (
+        render={({ field: { onChange, onBlur, value } }) => (
           <TextInput
             label="Correo"
             value={value}
-            onChangeText={onChange}
+            onChangeText={withClearError(onChange)}
+            onBlur={onBlur}
             mode="outlined"
-            style={{ marginBottom: 10 }}
+            outlineStyle={authFormStyles.inputOutline}
+            style={authFormStyles.input}
+            error={!!errors.email}
+            left={<TextInput.Icon icon="email-outline" />}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            textContentType="emailAddress"
           />
         )}
       />
-      {errors.email && (
-        <Text style={styles.errorText}>{errors.email.message}</Text>
-      )}
-
-
-      <Controller
-        control={control}
-        name="name"
-        render={({ field: { onChange, value } }) => (
-          <TextInput
-            label="Nombre"
-            value={value}
-            onChangeText={onChange}
-            mode="outlined"
-            style={{ marginBottom: 10 }}
-          />
-        )}
-      />
-      {errors.name && (
-        <Text style={styles.errorText}>{errors.name.message}</Text>
-      )}
-
-      <Controller
-        control={control}
-        name="phone"
-        render={({ field: { onChange, value } }) => (
-          <TextInput
-            label="Telefono"
-            value={value}
-            onChangeText={onChange}
-            mode="outlined"
-            style={{ marginBottom: 10 }}
-          />
-        )}
-      />
-      {errors.phone && (
-        <Text style={styles.errorText}>{errors.phone.message}</Text>
-      )}
+      <HelperText type="error" visible={!!errors.email}>
+        {errors.email?.message}
+      </HelperText>
 
       <Controller
         control={control}
         name="password"
-        render={({ field: { onChange, value } }) => (
+        render={({ field: { onChange, onBlur, value } }) => (
           <TextInput
             label="Contraseña"
             value={value}
-            onChangeText={onChange}
+            onChangeText={withClearError(onChange)}
+            onBlur={onBlur}
             secureTextEntry={!showPassword}
             mode="outlined"
+            outlineStyle={authFormStyles.inputOutline}
+            style={authFormStyles.input}
+            error={!!errors.password}
+            left={<TextInput.Icon icon="lock-outline" />}
             right={
               <TextInput.Icon
                 icon={showPassword ? "eye-off" : "eye"}
                 onPress={() => setShowPassword(!showPassword)}
+                forceTextInputFocus={false}
+                accessibilityLabel={
+                  showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                }
               />
             }
-            style={{ marginBottom: 10 }}
+            autoCapitalize="none"
+            autoComplete="new-password"
+            textContentType="newPassword"
           />
         )}
       />
-      {errors.password && (
-        <Text style={styles.errorText}>{errors.password.message}</Text>
-      )}
+      <HelperText type={errors.password ? "error" : "info"} visible>
+        {errors.password?.message ?? "Mínimo 6 caracteres"}
+      </HelperText>
 
       <Controller
         control={control}
         name="confirmPassword"
-        render={({ field: { onChange, value } }) => (
+        render={({ field: { onChange, onBlur, value } }) => (
           <TextInput
             label="Confirmar contraseña"
             value={value}
-            onChangeText={onChange}
+            onChangeText={withClearError(onChange)}
+            onBlur={onBlur}
             secureTextEntry={!showConfirmPassword}
             mode="outlined"
+            outlineStyle={authFormStyles.inputOutline}
+            style={authFormStyles.input}
+            error={!!errors.confirmPassword}
+            left={<TextInput.Icon icon="lock-check-outline" />}
             right={
               <TextInput.Icon
                 icon={showConfirmPassword ? "eye-off" : "eye"}
                 onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                forceTextInputFocus={false}
+                accessibilityLabel={
+                  showConfirmPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                }
               />
             }
-            style={{ marginBottom: 10 }}
+            autoCapitalize="none"
+            autoComplete="new-password"
+            textContentType="newPassword"
+            returnKeyType="go"
+            onSubmitEditing={submit}
           />
         )}
       />
-      {errors.confirmPassword && (
-        <Text style={styles.errorText}>{errors.confirmPassword.message}</Text>
-      )}
+      <HelperText type="error" visible={!!errors.confirmPassword}>
+        {errors.confirmPassword?.message}
+      </HelperText>
 
-      <View
-        style={{ flexDirection: "row", alignItems: "center", marginBottom: 20 }}
-      >
-        <Controller
-          control={control}
-          name="acceptTerms"
-          render={({ field: { onChange, value } }) => (
-            <Checkbox
+      {/* Terms */}
+      <Controller
+        control={control}
+        name="acceptTerms"
+        render={({ field: { onChange, value } }) => (
+          <Pressable
+            style={styles.terms}
+            onPress={() => onChange(!value)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: !!value }}
+          >
+            <Checkbox.Android
               status={value ? "checked" : "unchecked"}
-              onPress={() => {
-                onChange(!value);
-              }}
+              onPress={() => onChange(!value)}
             />
-          )}
-        />
-        <Text style={{ marginLeft: 8, fontSize: 12 }}>
-          {"Acepto los términos de uso & la política de privacidad"}
-        </Text>
-      </View>
-
-      {errors.acceptTerms && (
-        <Text style={styles.errorText}>{errors.acceptTerms.message}</Text>
-      )}
+            <Text variant="bodySmall" style={styles.termsText}>
+              Acepto los términos de uso y la política de privacidad
+            </Text>
+          </Pressable>
+        )}
+      />
+      <HelperText type="error" visible={!!errors.acceptTerms}>
+        {errors.acceptTerms?.message}
+      </HelperText>
 
       <Button
         mode="contained"
-        onPress={() => handleSubmit(onSubmit)()}
-        style={{ marginBottom: 10 }}
+        onPress={submit}
+        loading={isLoading}
+        disabled={isLoading}
+        style={authFormStyles.submitButton}
+        contentStyle={authFormStyles.submitButtonContent}
       >
         Crear cuenta
       </Button>
-
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "center",
-          marginTop: 10,
-        }}
-      >
-        <Text>{"¿Ya tienes una cuenta? "}</Text>
-        <TouchableOpacity
-          onPress={() => {
-            router.dismissAll();
-            router.replace("/login");
-          }}
-        >
-          <Text style={{ color: "#007AFF", fontWeight: "bold" }}>
-            Iniciar sesión
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+    </AuthLayout>
   );
 };
 
 export default SignUpScreen;
 
 const styles = StyleSheet.create({
-  errorText: {
-    color: "red",
-    fontSize: 12,
-    marginBottom: 8,
+  sectionTitle: {
+    color: AUTH_COLORS.muted,
+    marginBottom: 4,
+  },
+  sectionSpacing: {
+    marginTop: 8,
+  },
+  terms: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginLeft: -8,
+  },
+  termsText: {
+    flex: 1,
+    color: AUTH_COLORS.text,
   },
 });
