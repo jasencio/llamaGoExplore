@@ -241,7 +241,7 @@ const SignUpScreen = () => {
         <TouchableOpacity
           onPress={() => {
             router.dismissAll();
-            router.replace("/");
+            router.replace("/login");
           }}
         >
           <Text style={{ color: "#007AFF", fontWeight: "bold" }}>

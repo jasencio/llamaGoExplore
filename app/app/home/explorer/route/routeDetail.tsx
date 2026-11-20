@@ -30,10 +30,8 @@ const RouteDetail: React.FC = () => {
   }, [navigation, route]);
 
   const getRouteData = React.useCallback(() => {
-    if (sessionData) {
-      dispatch(getRoute(id as string));
-    }
-  }, [sessionData, dispatch]);
+    dispatch(getRoute(id as string));
+  }, [id, dispatch]);
 
   // Fetch when screen comes into focus
   useFocusEffect(
@@ -87,15 +85,28 @@ const RouteDetail: React.FC = () => {
               </Text>
             </View>
 
-            <Button
-              mode="contained"
-              onPress={() => {
-                router.navigate("/home/explorer/appointment/appointmentCreate");
-              }}
-              style={styles.button}
-            >
-              Programar Agendamiento
-            </Button>
+            {sessionData ? (
+              <Button
+                mode="contained"
+                onPress={() => {
+                  router.navigate("/home/explorer/appointment/appointmentCreate");
+                }}
+                style={styles.button}
+              >
+                Programar Agendamiento
+              </Button>
+            ) : (
+              <Button
+                mode="outlined"
+                icon="login"
+                onPress={() => {
+                  router.push("/login");
+                }}
+                style={styles.button}
+              >
+                Inicia sesión para agendar
+              </Button>
+            )}
           </Card.Content>
         </Card>
       </View>

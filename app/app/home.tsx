@@ -8,13 +8,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TAB_INDICES } from "@/constants/tabs";
 import LoadingOverlay from "@/components/LoadingOverlay";
 import { useSelector } from "react-redux";
-import { loadingSelector } from "@/selectors/sessionSelector";
+import { loadingSelector, sessionDataSelector } from "@/selectors/sessionSelector";
 
 const HomePage = () => {
   const isLoading = useSelector(loadingSelector);
+  const sessionData = useSelector(sessionDataSelector);
   const insets = useSafeAreaInsets();
   const theme = useTheme();
-  const [index, setIndex] = React.useState(TAB_INDICES.LOCATIONS);
+  const [index, setIndex] = React.useState<number>(TAB_INDICES.LOCATIONS);
   const [routes] = React.useState([
     {
       key: "appoinments",
@@ -41,6 +42,16 @@ const HomePage = () => {
     locations: () => <Locations currentTab={index} />,
     profile: () => <Profile currentTab={index} />,
   });
+
+  // Guests can only browse the places available to book
+  if (!sessionData) {
+    return (
+      <Layout safeAreaEdges={['top', 'left', 'right', 'bottom']}>
+        <LoadingOverlay visible={isLoading} message="Espere..." />
+        <Locations currentTab={TAB_INDICES.LOCATIONS} />
+      </Layout>
+    );
+  }
 
   return (
     <Layout safeAreaEdges={['top', 'left', 'right']}>

@@ -2,7 +2,6 @@
 import CustomSafeAreaView from "@/components/CustomSafeAreaView";
 import LoadingScreen from "@/components/LoadingScreen";
 import { loadingOrganizationRoutesSelector, loadingOrganizationSelector, organizationRoutesSelector, organizationSelector } from "@/selectors/explorerSelector";
-import { sessionDataSelector } from "@/selectors/sessionSelector";
 import { getOrganization, getOrganizationRoutes } from "@/slices/explorerSlice";
 import { AppDispatch } from "@/store";
 import { Route } from "@/types/Route";
@@ -77,7 +76,6 @@ const DetailScreen = () => {
   const { id } = useLocalSearchParams();
   const organization = useSelector(organizationSelector);
   const isLoadingOrganization = useSelector(loadingOrganizationSelector);
-  const sessionData = useSelector(sessionDataSelector);
   const organizationRoutes = useSelector(organizationRoutesSelector);
   const isLoadingOrganizationRoutes = useSelector(loadingOrganizationRoutesSelector);
 
@@ -86,10 +84,8 @@ const DetailScreen = () => {
   }, [navigation, organization]);
 
   const getOrganizationData = React.useCallback(() => {
-    if (sessionData) {
-      dispatch(getOrganization(id as string));
-    }
-  }, [sessionData, dispatch]);
+    dispatch(getOrganization(id as string));
+  }, [id, dispatch]);
 
   // Fetch when screen comes into focus
   useFocusEffect(

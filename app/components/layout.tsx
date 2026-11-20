@@ -66,6 +66,13 @@ const Layout: React.FC<Props> = ({ children, isHeaderAvailable = true, safeAreaE
                 onPress={() => setIsDrawerOpen(!isDrawerOpen)}
               />
               <Appbar.Content title="llamaGoExplore" />
+              {!sessionData && (
+                <Appbar.Action
+                  icon="login"
+                  accessibilityLabel="Iniciar sesión"
+                  onPress={() => router.push("/login")}
+                />
+              )}
             </Appbar.Header>
           )}
           {/* Ensures children can scroll while keeping touch detection */}
@@ -164,14 +171,34 @@ const Layout: React.FC<Props> = ({ children, isHeaderAvailable = true, safeAreaE
                 </Drawer.Section>
               </>
               )}
-              <Drawer.Item
-                label="Cerrar sesión"
-                icon="logout"
-                onPress={() => {
-                  setIsDrawerOpen(false);
-                  dispatch(fetchLogout());
-                }}
-              />
+              {sessionData ? (
+                <Drawer.Item
+                  label="Cerrar sesión"
+                  icon="logout"
+                  onPress={() => {
+                    setIsDrawerOpen(false);
+                    dispatch(fetchLogout());
+                  }}
+                />
+              ) : (<>
+                <Drawer.Item
+                  label="Iniciar sesión"
+                  icon="login"
+                  onPress={() => {
+                    setIsDrawerOpen(false);
+                    router.push("/login");
+                  }}
+                />
+                <Drawer.Item
+                  label="Crear cuenta"
+                  icon="account-plus"
+                  onPress={() => {
+                    setIsDrawerOpen(false);
+                    router.push("/signup");
+                  }}
+                />
+              </>
+              )}
             </View>
           )}
         </View>

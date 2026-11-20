@@ -17,7 +17,6 @@ import { Organization } from "@/types/Organization";
 import LoadingScreen from "@/components/LoadingScreen";
 import { getOrganizations } from "@/slices/explorerSlice";
 import { AppDispatch } from "@/store";
-import { sessionDataSelector } from "@/selectors/sessionSelector";
 import { TAB_INDICES } from "@/constants/tabs";
 
 interface LocationCardProps {
@@ -38,7 +37,7 @@ const CustomCard = ({ organization }: LocationCardProps) => {
 
   return (
     <TouchableWithoutFeedback
-      onPress={() => handleViewDetail}
+      onPress={handleViewDetail}
     >
       <Card style={styles.card} mode="elevated">
         <Card.Cover source={{ uri: publicUrl }} style={styles.cardImage} />
@@ -82,16 +81,15 @@ const CustomCard = ({ organization }: LocationCardProps) => {
 const Locations = ({ currentTab }: { currentTab: number }) => {
   const organizations = useSelector(organizationsListSelector);
   const loading = useSelector(loadingOrganizationsListSelector);
-  const sessionData = useSelector(sessionDataSelector);
   const dispatch = useDispatch<AppDispatch>();
 
   // Fetch when screen comes into focus
   useFocusEffect(
     React.useCallback(() => {
-      if (currentTab === TAB_INDICES.LOCATIONS && sessionData) {
+      if (currentTab === TAB_INDICES.LOCATIONS) {
         dispatch(getOrganizations());
       }
-    }, [sessionData, dispatch, currentTab])
+    }, [dispatch, currentTab])
   );
 
   if (loading) {

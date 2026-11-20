@@ -6,21 +6,27 @@ import { PersistGate } from 'redux-persist/integration/react';
 import appTheme from '@/constants/theme';
 import { useSelector } from "react-redux";
 import { sessionDataSelector } from "@/selectors/sessionSelector";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { setAuthHeader } from "@/utils/axiosInstance";
 
 function AppContent() {
   const sessionData = useSelector(sessionDataSelector);
+  const hadSession = useRef(!!sessionData);
 
   useEffect(() => {
     if (sessionData && sessionData.token) {
       setAuthHeader(sessionData.token);
     }
 
-    if (!sessionData) {
-      router.replace("/");
+    // On logout, go back to the home in guest mode
+    if (!sessionData && hadSession.current) {
+      if (router.canDismiss()) {
+        router.dismissAll();
+      }
+      router.replace("/home");
     }
+    hadSession.current = !!sessionData;
   }, [sessionData]);
 
   return (
@@ -41,6 +47,7 @@ function AppContent() {
           animation: 'none'
         }}
       />
+      <Stack.Screen name="login" options={{ headerShown: false }} />
       <Stack.Screen name="signup" options={{ headerShown: false }} />
       <Stack.Screen
         name="forgotpassword"

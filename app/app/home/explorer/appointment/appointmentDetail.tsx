@@ -82,7 +82,7 @@ export default function AppointmentDetail() {
   }
 
   function closeAppointment() {
-    router.replace("/");
+    router.replace("/home");
     dispatch(resetAppointment());
   }
 
