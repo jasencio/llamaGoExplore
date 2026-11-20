@@ -56,7 +56,7 @@ npx jest --watchAll=false --runInBand
 
 | Path | Contents |
 |---|---|
-| `app/` | Screens, using Expo Router file-based routing. `index.tsx` is login; `home.tsx` is the role-based home with tabs |
+| `app/` | Screens, using Expo Router file-based routing. `index.tsx` opens the home; `home.tsx` is the home with tabs, open to guests; `login.tsx` and `signup.tsx` are the auth screens. Never put tests here: every file becomes a route |
 | `app/home/admin/` | System administrator: organizations and users |
 | `app/home/admin_organization/` | Organization administrator: organization profile, routes, guides, and appointments |
 | `app/home/explorer/` | Visitor: browse routes and book appointments |
@@ -65,5 +65,6 @@ npx jest --watchAll=false --runInBand
 | `components/` | Shared UI: layout, loading overlays with Lottie, forms, and cards |
 | `slices/`, `selectors/`, `store/` | Redux Toolkit state, persisted with `redux-persist` |
 | `types/` | TypeScript models matching the API payloads |
-| `utils/` | Axios client (`axiosInstance.ts`) and date helpers |
+| `utils/` | Axios client with silent token refresh (`axiosInstance.ts`), refresh token storage (`tokenStorage.ts`), and date, schedule and booking helpers |
+| `__tests__/` | Jest tests, mirroring the source folders (e.g. `__tests__/utils/axiosInstance.test.ts` tests `utils/axiosInstance.ts`) |
 | `docs/LOTTIE_GUIDE.md` | How to use the Lottie animations |

@@ -5,13 +5,21 @@ import { PaperProvider } from "react-native-paper";
 import { PersistGate } from 'redux-persist/integration/react';
 import appTheme from '@/constants/theme';
 import { useSelector } from "react-redux";
-import { sessionDataSelector } from "@/selectors/sessionSelector";
+import { sessionDataSelector, sessionExpiredNoticeSelector } from "@/selectors/sessionSelector";
 import { useEffect, useRef } from "react";
 
-import { setAuthHeader } from "@/utils/axiosInstance";
+import { setAuthHeader, setupAuthRefresh } from "@/utils/axiosInstance";
+import { sessionExpired, tokenRefreshed } from "@/slices/loginSlice";
+
+// Renew expired access tokens silently; end the session when the refresh token is rejected
+setupAuthRefresh({
+  onRefreshed: (session) => store.dispatch(tokenRefreshed(session)),
+  onExpired: () => store.dispatch(sessionExpired()),
+});
 
 function AppContent() {
   const sessionData = useSelector(sessionDataSelector);
+  const sessionExpiredNotice = useSelector(sessionExpiredNoticeSelector);
   const hadSession = useRef(!!sessionData);
 
   useEffect(() => {
@@ -25,9 +33,13 @@ function AppContent() {
         router.dismissAll();
       }
       router.replace("/home");
+      // The session expired (not a manual logout): ask the user to sign in again
+      if (sessionExpiredNotice) {
+        router.push("/login");
+      }
     }
     hadSession.current = !!sessionData;
-  }, [sessionData]);
+  }, [sessionData, sessionExpiredNotice]);
 
   return (
     <Stack

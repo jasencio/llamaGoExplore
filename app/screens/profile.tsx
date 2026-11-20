@@ -39,7 +39,7 @@ import {
   fetchUpdateAvatar,
   fetchUpdateProfile,
 } from "@/slices/profileSlice";
-import { fetchLogout } from "@/slices/loginSlice";
+import { fetchLogin, fetchLogout } from "@/slices/loginSlice";
 import {
   profileDataSelector,
   loadingProfileSelector,
@@ -283,13 +283,15 @@ export default function Profile({ currentTab, onOpenVisits }: ProfileProps) {
   const saveProfile = async (
     request: Partial<Record<EditableField, string>> & { password?: string },
     successMessage: string
-  ) => {
+  ): Promise<boolean> => {
     try {
       await dispatch(fetchUpdateProfile(request)).unwrap();
       setSheetOpen(false);
       setMessage(successMessage);
+      return true;
     } catch {
       setMessage("No pudimos guardar los cambios. Inténtalo de nuevo.");
+      return false;
     }
   };
 
@@ -304,8 +306,14 @@ export default function Profile({ currentTab, onOpenVisits }: ProfileProps) {
     saveProfile({ [editTarget]: newValue }, FIELDS[editTarget].successMessage);
   };
 
-  const onSubmitPassword = (data: PasswordForm) =>
-    saveProfile({ password: data.password }, "Tu contraseña se actualizó");
+  // Changing the password ends every session, this one included, so sign in again
+  // with the new password to keep the user signed in on this device
+  const onSubmitPassword = async (data: PasswordForm) => {
+    const saved = await saveProfile({ password: data.password }, "Tu contraseña se actualizó");
+    if (saved && profileData?.email) {
+      dispatch(fetchLogin({ email: profileData.email, password: data.password }));
+    }
+  };
 
   // Photo -----------------------------------------------------------------
 

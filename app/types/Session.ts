@@ -17,6 +17,9 @@ export interface TokenResponse {
   roles: Array<RoleType>;
   token: string;
   expiresIn: number;
+  // Only in API responses; the app keeps it in SecureStore, never in the store
+  refreshToken?: string;
+  refreshExpiresIn?: number;
 }
 
 export enum RoleType {

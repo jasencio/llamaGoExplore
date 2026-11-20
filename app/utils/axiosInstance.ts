@@ -1,4 +1,8 @@
-import axios from 'axios';
+import type { Dispatch } from 'react';
+import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { ApiResponse } from '@/types/Api';
+import { TokenResponse } from '@/types/Session';
+import { getRefreshToken, setRefreshToken } from '@/utils/tokenStorage';
 
 const axiosInstance = axios.create({
   baseURL: process.env.EXPO_PUBLIC_API_URL, // Base URL del servicio externo
@@ -58,3 +62,88 @@ export const setAuthHeader = (token: string | null) => {
 };
 
 export default axiosInstance;
+
+// Refresh ----------------------------------------------------------------
+
+interface AuthRefreshHandlers {
+  // Receives the new session without the refresh token, which goes to SecureStore
+  onRefreshed: Dispatch<TokenResponse>;
+  // The refresh token is missing or was rejected: the user must sign in again
+  onExpired: () => void;
+}
+
+type RetriableRequest = InternalAxiosRequestConfig & { _retried?: boolean };
+
+class SessionExpiredError extends Error {}
+
+let refreshHandlers: AuthRefreshHandlers | null = null;
+// Requests that fail together share a single refresh call
+let refreshInFlight: Promise<string> | null = null;
+
+const refreshAccessToken = async (): Promise<string> => {
+  const refreshToken = await getRefreshToken();
+  if (!refreshToken) {
+    throw new SessionExpiredError('No refresh token');
+  }
+  try {
+    // Plain axios: no expired Authorization header and no interceptors
+    const response = await axios.post<ApiResponse<TokenResponse>>(
+      `${process.env.EXPO_PUBLIC_API_URL}/auth/refresh`,
+      { refreshToken },
+      { headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, timeout: 30000 }
+    );
+    const { refreshToken: newRefreshToken, ...session } = response.data.data;
+    await setRefreshToken(newRefreshToken);
+    setAuthHeader(session.token);
+    refreshHandlers?.onRefreshed(session);
+    return session.token;
+  } catch (error) {
+    if ((error as AxiosError).response?.status === 401) {
+      throw new SessionExpiredError('Refresh token rejected');
+    }
+    // Network or server error: keep the session and let the request fail
+    throw error;
+  }
+};
+
+const isAuthRoute = (url?: string) =>
+  !!url && (url.replace(/^\//, '').startsWith('auth/') || url.includes('user/session/logout'));
+
+// Renews the access token when a request fails with 401 and retries it once.
+// Call once at startup.
+export const setupAuthRefresh = (handlers: AuthRefreshHandlers) => {
+  if (refreshHandlers) {
+    refreshHandlers = handlers;
+    return;
+  }
+  refreshHandlers = handlers;
+
+  axiosInstance.interceptors.response.use(undefined, async (error: AxiosError) => {
+    const request = error.config as RetriableRequest | undefined;
+    const sentToken = !!request?.headers?.Authorization;
+    if (
+      error.response?.status !== 401 ||
+      !request ||
+      request._retried ||
+      !sentToken ||
+      isAuthRoute(request.url)
+    ) {
+      return Promise.reject(error);
+    }
+
+    request._retried = true;
+    try {
+      refreshInFlight ??= refreshAccessToken().finally(() => {
+        refreshInFlight = null;
+      });
+      const token = await refreshInFlight;
+      request.headers.Authorization = `Bearer ${token}`;
+      return axiosInstance(request);
+    } catch (refreshError) {
+      if (refreshError instanceof SessionExpiredError) {
+        refreshHandlers?.onExpired();
+      }
+      return Promise.reject(error);
+    }
+  });
+};

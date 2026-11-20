@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { StyleSheet } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Button, HelperText, Text, TextInput } from "react-native-paper";
@@ -8,8 +8,12 @@ import { z } from "zod";
 import { LoginRequest } from "@/types/Session";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch } from "@/store";
-import { fetchLogin } from "@/slices/loginSlice";
-import { loadingSelector, sessionDataSelector } from "@/selectors/sessionSelector";
+import { clearSessionExpiredNotice, fetchLogin } from "@/slices/loginSlice";
+import {
+  loadingSelector,
+  sessionDataSelector,
+  sessionExpiredNoticeSelector,
+} from "@/selectors/sessionSelector";
 import AuthLayout, { AuthErrorBanner, authFormStyles } from "@/components/AuthLayout";
 
 // Define the form schema with Zod
@@ -22,6 +26,7 @@ const LoginScreen = () => {
   const dispatch = useDispatch<AppDispatch>();
   const sessionData = useSelector(sessionDataSelector);
   const isLoading = useSelector(loadingSelector);
+  const sessionExpiredNotice = useSelector(sessionExpiredNoticeSelector);
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -54,6 +59,13 @@ const LoginScreen = () => {
       }
     }, [sessionData, leaveLogin])
   );
+
+  // The expired session notice is shown once, while this screen is open
+  useEffect(() => {
+    return () => {
+      dispatch(clearSessionExpiredNotice());
+    };
+  }, [dispatch]);
 
   const onSubmit = async (data: LoginRequest) => {
     setLoginError(null);
@@ -89,7 +101,13 @@ const LoginScreen = () => {
         </>
       }
     >
-      {loginError && <AuthErrorBanner message={loginError} />}
+      {loginError ? (
+        <AuthErrorBanner message={loginError} />
+      ) : (
+        sessionExpiredNotice && (
+          <AuthErrorBanner message="Tu sesión expiró. Inicia sesión de nuevo para continuar." />
+        )
+      )}
 
       <Controller
         control={control}
