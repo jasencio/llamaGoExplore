@@ -1,46 +1,56 @@
-import React from 'react';
-import CustomSafeAreaView from '@/components/CustomSafeAreaView';
-import OrganizationDetailCard from '@/components/OrganizationDetailCard';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useDispatch, useSelector } from 'react-redux';
-import { AppDispatch } from '@/store';
-import { sessionDataSelector } from '@/selectors/sessionSelector';
-import { loadingOrganizationSelector, organizationSelector } from '@/selectors/organizationSelector';
-import { getOrganization } from '@/slices/organizationSlice';
-import LoadingScreen from '@/components/LoadingScreen';
+import React, { useState } from "react";
+import { Snackbar } from "react-native-paper";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useDispatch, useSelector } from "react-redux";
+import { AppDispatch } from "@/store";
+import {
+  loadingOrganizationActiveSelector,
+  organizationSelector,
+} from "@/selectors/organizationSelector";
+import { getOrganization, setOrganizationActive } from "@/slices/organizationSlice";
+import OrganizationDetailCard from "@/components/OrganizationDetailCard";
 
 const OrganizationDetail = () => {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const dispatch = useDispatch<AppDispatch>();
-  const sessionData = useSelector(sessionDataSelector);
-  const organization = useSelector(organizationSelector);
-  const isLoadingOrganization = useSelector(loadingOrganizationSelector);
+  const storedOrganization = useSelector(organizationSelector);
+  const togglingActive = useSelector(loadingOrganizationActiveSelector);
+  const [message, setMessage] = useState<string | null>(null);
 
-  const fetchOrganizationData = React.useCallback(() => {
-    if (sessionData) {
-      dispatch(getOrganization(id as string));
-    }
-  }, [sessionData, dispatch]);
+  // Ignore an organization left in the store by a previous screen
+  const organization = storedOrganization?.id === id ? storedOrganization : undefined;
 
+  // Fetch when the screen comes into focus (e.g. back from editing)
   useFocusEffect(
     React.useCallback(() => {
-      fetchOrganizationData();
-    }, [fetchOrganizationData])
+      dispatch(getOrganization(id));
+    }, [dispatch, id])
   );
 
-
-  if (isLoadingOrganization) {
-    return <LoadingScreen />;
-  }
+  const toggleActive = async (isActive: boolean) => {
+    try {
+      await dispatch(setOrganizationActive({ id, isActive })).unwrap();
+      setMessage(isActive ? "La organización está activa" : "La organización se desactivó");
+    } catch {
+      setMessage("No pudimos cambiar el estado. Inténtalo de nuevo.");
+    }
+  };
 
   return (
-    <CustomSafeAreaView>
+    <>
       <OrganizationDetailCard
         organization={organization}
-        onEdit={() => router.push({ pathname: '/home/admin/organization/organizationEdit', params: { id } })}
+        onEdit={() =>
+          router.push({ pathname: "/home/admin/organization/organizationEdit", params: { id } })
+        }
+        onToggleActive={toggleActive}
+        togglingActive={togglingActive}
       />
-    </CustomSafeAreaView>
+      <Snackbar visible={!!message} onDismiss={() => setMessage(null)} duration={3000}>
+        {message}
+      </Snackbar>
+    </>
   );
 };
 

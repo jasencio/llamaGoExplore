@@ -15,6 +15,7 @@ interface OrganizationState {
   loadingOrganization: boolean;
   loadingOrganizationUpdate: boolean;
   loadingOrganizationCreate: boolean;
+  loadingOrganizationActive: boolean;
   error: string | null;
   successOrganizationUpdate: boolean;
   successOrganizationCreate: boolean;
@@ -27,6 +28,7 @@ const initialState: OrganizationState = {
   loadingOrganization: false,
   loadingOrganizationUpdate: false,
   loadingOrganizationCreate: false,
+  loadingOrganizationActive: false,
   error: null,
   successOrganizationUpdate: false,
   successOrganizationCreate: false,
@@ -137,6 +139,19 @@ export const updateOrganization = createAsyncThunk(
   }
 );
 
+// Shows or hides an organization (and its routes) for visitors
+export const setOrganizationActive = createAsyncThunk(
+  "organizations/setOrganizationActive",
+  async ({ id, isActive }: { id: string; isActive: boolean }, thunkAPI) => {
+    try {
+      const response = await axiosInstance.put<Organization>(`config/organization/${id}`, { isActive });
+      return response?.data;
+    } catch {
+      return thunkAPI.rejectWithValue("Error al cambiar el estado de la organización");
+    }
+  }
+);
+
 export const organizationSlice = createSlice({
   name: "organizations",
   initialState,
@@ -146,7 +161,6 @@ export const organizationSlice = createSlice({
       // Fetch Organizations List
       .addCase(getOrganizations.pending, (state) => {
         state.loadingOrganizationsList = true;
-        state.organizationsList = undefined;
         state.error = null;
         state.successOrganizationUpdate = false;
       })
@@ -207,6 +221,20 @@ export const organizationSlice = createSlice({
         state.error =
           action?.error?.message || "Error al actualizar la organización";
         state.successOrganizationUpdate = false;
+      })
+      // Activate / deactivate
+      .addCase(setOrganizationActive.pending, (state) => {
+        state.loadingOrganizationActive = true;
+      })
+      .addCase(setOrganizationActive.fulfilled, (state, action) => {
+        state.loadingOrganizationActive = false;
+        state.organization = action.payload;
+        state.organizationsList = state.organizationsList?.map((organization) =>
+          organization.id === action.payload.id ? action.payload : organization
+        );
+      })
+      .addCase(setOrganizationActive.rejected, (state) => {
+        state.loadingOrganizationActive = false;
       });
   },
 });

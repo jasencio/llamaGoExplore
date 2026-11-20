@@ -36,7 +36,7 @@ const OrganizationProfileScreen = () => {
   };
 
   return (
-    <CustomSafeAreaView>
+    <CustomSafeAreaView edges={["left", "right"]}>
       <OrganizationDetailCard organization={organization} onEdit={()=> handleEdit()} />
     </CustomSafeAreaView>
   );

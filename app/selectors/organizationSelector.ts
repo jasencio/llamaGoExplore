@@ -12,3 +12,4 @@ export const loadingOrganizationCreateSelector = createSelector(organizationStat
 export const errorSelector = createSelector(organizationState, (state) => state.error);
 export const successOrganizationUpdateSelector = createSelector(organizationState, (state) => state.successOrganizationUpdate);
 export const successOrganizationCreateSelector = createSelector(organizationState, (state) => state.successOrganizationCreate);
+export const loadingOrganizationActiveSelector = createSelector(organizationState, (state) => state.loadingOrganizationActive);

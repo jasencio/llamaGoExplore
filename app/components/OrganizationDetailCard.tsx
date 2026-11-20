@@ -1,325 +1,310 @@
-import { Organization } from '@/types/Organization';
-import React from 'react';
-import { View, StyleSheet, ScrollView, Image } from 'react-native';
-import { Text, Surface, useTheme, IconButton, Chip } from 'react-native-paper';
+import React, { Dispatch, useState } from "react";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { Button, Text, useTheme } from "react-native-paper";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Organization } from "@/types/Organization";
+import { getDayName, getScheduleForDay, WEEK_DAYS } from "@/utils/scheduleUtils";
+import { formatDate } from "@/utils/dateUtils";
+import { authFormStyles } from "@/components/AuthLayout";
+import BottomActionBar from "@/components/BottomActionBar";
+import ConfirmDialog from "@/components/ConfirmDialog";
+
+const COLORS = {
+  screen: "#F8F6F0",
+  card: "#FFFFFF",
+  text: "#1C1B1F",
+  muted: "#6B6B6B",
+  divider: "#F0EDE6",
+  skeleton: "#ECE9E1",
+  active: "#2E7D32",
+  inactive: "#6B6B6B",
+};
+
+type IconName = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
 
 export interface OrganizationDetailCardProps {
   organization?: Organization;
   onEdit?: () => void;
+  // Shows an activate / deactivate action when provided
+  onToggleActive?: Dispatch<boolean>;
+  togglingActive?: boolean;
 }
 
-const DAYS_OF_WEEK = [
-  { label: 'Lunes', value: 'Monday' },
-  { label: 'Martes', value: 'Tuesday' },
-  { label: 'Miércoles', value: 'Wednesday' },
-  { label: 'Jueves', value: 'Thursday' },
-  { label: 'Viernes', value: 'Friday' },
-  { label: 'Sábado', value: 'Saturday' },
-  { label: 'Domingo', value: 'Sunday' },
-];
+const InfoRow = ({ icon, label, value }: { icon: IconName; label: string; value?: string }) => {
+  const theme = useTheme();
+  return (
+    <View style={styles.infoRow}>
+      <MaterialCommunityIcons name={icon} size={20} color={theme.colors.primary} />
+      <View style={styles.flex}>
+        <Text variant="bodySmall" style={styles.mutedText}>
+          {label}
+        </Text>
+        <Text variant="bodyLarge" style={styles.valueText}>
+          {value || "—"}
+        </Text>
+      </View>
+    </View>
+  );
+};
 
+// Organization overview: photo, status, contact, opening hours and record dates
 const OrganizationDetailCard: React.FC<OrganizationDetailCardProps> = ({
   organization,
   onEdit,
+  onToggleActive,
+  togglingActive = false,
 }) => {
   const theme = useTheme();
-  const { 
-    name, 
-    description, 
-    phone, 
-    address, 
-    isActive, 
-    createdAt, 
-    updatedAt, 
-    image,
-    timeOpenWeek,
-    timeCloseWeek,
-    timeOpenSaturday,
-    timeCloseSaturday,
-    timeOpenSunday,
-    timeCloseSunday,
-    daysWeekEnabled
-  } = organization ?? {};
+  const [imageFailed, setImageFailed] = useState(false);
+  const [confirmingDeactivate, setConfirmingDeactivate] = useState(false);
+
+  if (!organization) {
+    return (
+      <View style={[styles.screen, styles.content]}>
+        <View style={[styles.image, { backgroundColor: COLORS.skeleton }]} />
+        <View style={[styles.skeletonLine, { width: "60%", height: 24 }]} />
+        <View style={[styles.skeletonLine, { width: "90%" }]} />
+      </View>
+    );
+  }
+
+  const { name, description, phone, address, isActive, createdAt, updatedAt, image } = organization;
+  const statusColor = isActive ? COLORS.active : COLORS.inactive;
+  const today = getDayName();
+  const hasActions = !!onEdit || !!onToggleActive;
+
+  const toggleActive = () => {
+    if (isActive) {
+      setConfirmingDeactivate(true);
+    } else {
+      onToggleActive?.(true);
+    }
+  };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.titleContainer}>
-          <Text variant="titleLarge" style={[styles.title, { color: theme.colors.onSurface }]}> 
-            {name}
-          </Text>
-          <View style={[styles.statusBadge, { backgroundColor: isActive ? '#4CAF50' : '#9E9E9E' }]}> 
-            <Text style={styles.statusText}>
-              {isActive ? 'Activo' : 'Inactivo'}
-            </Text>
-          </View>
-        </View>
-        {onEdit && (
-          <IconButton
-            icon="pencil"
-            size={24}
-            onPress={onEdit}
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {image?.publicUrl && !imageFailed ? (
+          <Image
+            source={{ uri: image.publicUrl }}
+            style={styles.image}
+            resizeMode="cover"
+            onError={() => setImageFailed(true)}
           />
-        )}
-      </View>
-
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        {image?.publicUrl && (
-          <Surface style={[styles.imageContainer, { backgroundColor: theme.colors.surface }]} elevation={1}>
-            <Image
-              source={{ uri: image.publicUrl }}
-              style={styles.organizationImage}
-              resizeMode="cover"
-            />
-          </Surface>
+        ) : (
+          <View style={[styles.image, styles.imagePlaceholder]}>
+            <MaterialCommunityIcons name="image-filter-hdr" size={48} color={theme.colors.primary} style={{ opacity: 0.4 }} />
+          </View>
         )}
 
-        <Surface style={[styles.section, { backgroundColor: theme.colors.surface }]} elevation={1}>
-          <Text variant="titleMedium" style={[styles.sectionTitle, { color: theme.colors.onSurface }]}> 
-            Información General
-          </Text>
-          <View style={styles.infoRow}>
-            <Text variant="bodyMedium" style={[styles.label, { color: theme.colors.onSurfaceVariant }]}> 
-              Descripción:
+        {/* Overview */}
+        <View>
+          <View style={styles.titleRow}>
+            <Text variant="headlineSmall" style={[styles.title, styles.flex]}>
+              {name}
             </Text>
-            <Text variant="bodyMedium" style={[styles.value, { color: theme.colors.onSurface }]}> 
+            <View style={[styles.statusPill, { backgroundColor: `${statusColor}1A` }]}>
+              <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+              <Text variant="labelMedium" style={{ color: statusColor }}>
+                {isActive ? "Activa" : "Inactiva"}
+              </Text>
+            </View>
+          </View>
+          <Text variant="bodySmall" style={styles.mutedText}>
+            {isActive
+              ? "Visible para los visitantes y abierta a agendamientos."
+              : "Oculta para los visitantes; no recibe agendamientos."}
+          </Text>
+          {!!description && (
+            <Text variant="bodyMedium" style={styles.description}>
               {description}
             </Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text variant="bodyMedium" style={[styles.label, { color: theme.colors.onSurfaceVariant }]}> 
-              Dirección:
-            </Text>
-            <Text variant="bodyMedium" style={[styles.value, { color: theme.colors.onSurface }]}> 
-              {address}
-            </Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text variant="bodyMedium" style={[styles.label, { color: theme.colors.onSurfaceVariant }]}> 
-              Teléfono:
-            </Text>
-            <Text variant="bodyMedium" style={[styles.value, { color: theme.colors.onSurface }]}> 
-              {phone}
-            </Text>
-          </View>
-        </Surface>
+          )}
+        </View>
 
-        <Surface style={[styles.section, { backgroundColor: theme.colors.surface }]} elevation={1}>
-          <Text variant="titleMedium" style={[styles.sectionTitle, { color: theme.colors.onSurface }]}> 
-            Horario de Atención
+        {/* Contact */}
+        <View style={styles.card}>
+          <InfoRow icon="map-marker-outline" label="Dirección" value={address} />
+          <View style={styles.divider} />
+          <InfoRow icon="phone-outline" label="Teléfono" value={phone} />
+        </View>
+
+        {/* Opening hours */}
+        <View style={styles.card}>
+          <Text variant="titleMedium" style={styles.cardTitle}>
+            Horario de atención
           </Text>
+          {WEEK_DAYS.map((day) => {
+            const schedule = getScheduleForDay(organization, day.value);
+            const isToday = day.value === today;
+            return (
+              <View key={day.value} style={[styles.scheduleRow, isToday && styles.scheduleToday]}>
+                <Text
+                  variant="bodyMedium"
+                  style={[styles.valueText, isToday && { color: theme.colors.primary, fontWeight: "bold" }]}
+                >
+                  {day.label}
+                </Text>
+                <Text variant="bodyMedium" style={schedule ? styles.valueText : styles.mutedText}>
+                  {schedule ? `${schedule.open} – ${schedule.close}` : "Cerrado"}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
 
-          <View style={styles.daysContainer}>
-            {DAYS_OF_WEEK.map((day) => (
-              <Chip
-                key={day.value}
-                selected={daysWeekEnabled?.includes(day.value)}
-                style={daysWeekEnabled?.includes(day.value) ? styles.dayChipSelected : styles.dayChipNotSelected}
-                showSelectedCheck={false}
-                textStyle={{ color: theme.colors.onPrimary }}
-              >
-                {day.label}
-              </Chip>
-            ))}
-          </View>
-
-          <View style={styles.timeSection}>
-            <Text variant="titleSmall" style={[styles.timeSectionTitle, { color: theme.colors.onSurface }]}>
-              Días de Semana (Lunes - Viernes)
-            </Text>
-            <View style={styles.timeRow}>
-              <View style={styles.timeInfo}>
-                <Text variant="bodyMedium" style={[styles.label, { color: theme.colors.onSurfaceVariant }]}>
-                  Apertura:
-                </Text>
-                <Text variant="bodyMedium" style={[styles.value, { color: theme.colors.onSurface }]}>
-                  {timeOpenWeek}
-                </Text>
-              </View>
-              <View style={styles.timeInfo}>
-                <Text variant="bodyMedium" style={[styles.label, { color: theme.colors.onSurfaceVariant }]}>
-                  Cierre:
-                </Text>
-                <Text variant="bodyMedium" style={[styles.value, { color: theme.colors.onSurface }]}>
-                  {timeCloseWeek}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.timeSection}>
-            <Text variant="titleSmall" style={[styles.timeSectionTitle, { color: theme.colors.onSurface }]}>
-              Sábado
-            </Text>
-            <View style={styles.timeRow}>
-              <View style={styles.timeInfo}>
-                <Text variant="bodyMedium" style={[styles.label, { color: theme.colors.onSurfaceVariant }]}>
-                  Apertura:
-                </Text>
-                <Text variant="bodyMedium" style={[styles.value, { color: theme.colors.onSurface }]}>
-                  {timeOpenSaturday}
-                </Text>
-              </View>
-              <View style={styles.timeInfo}>
-                <Text variant="bodyMedium" style={[styles.label, { color: theme.colors.onSurfaceVariant }]}>
-                  Cierre:
-                </Text>
-                <Text variant="bodyMedium" style={[styles.value, { color: theme.colors.onSurface }]}>
-                  {timeCloseSaturday}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.timeSection}>
-            <Text variant="titleSmall" style={[styles.timeSectionTitle, { color: theme.colors.onSurface }]}>
-              Domingo
-            </Text>
-            <View style={styles.timeRow}>
-              <View style={styles.timeInfo}>
-                <Text variant="bodyMedium" style={[styles.label, { color: theme.colors.onSurfaceVariant }]}>
-                  Apertura:
-                </Text>
-                <Text variant="bodyMedium" style={[styles.value, { color: theme.colors.onSurface }]}>
-                  {timeOpenSunday}
-                </Text>
-              </View>
-              <View style={styles.timeInfo}>
-                <Text variant="bodyMedium" style={[styles.label, { color: theme.colors.onSurfaceVariant }]}>
-                  Cierre:
-                </Text>
-                <Text variant="bodyMedium" style={[styles.value, { color: theme.colors.onSurface }]}>
-                  {timeCloseSunday}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </Surface>
-
-        <Surface style={[styles.section, { backgroundColor: theme.colors.surface }]} elevation={1}>
-          <Text variant="titleMedium" style={[styles.sectionTitle, { color: theme.colors.onSurface }]}> 
-            Información del Sistema
-          </Text>
-          <View style={styles.infoRow}>
-            <Text variant="bodyMedium" style={[styles.label, { color: theme.colors.onSurfaceVariant }]}> 
-              Creado:
-            </Text>
-            <Text variant="bodyMedium" style={[styles.value, { color: theme.colors.onSurface }]}> 
-              {createdAt}
-            </Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text variant="bodyMedium" style={[styles.label, { color: theme.colors.onSurfaceVariant }]}> 
-              Última actualización:
-            </Text>
-            <Text variant="bodyMedium" style={[styles.value, { color: theme.colors.onSurface }]}> 
-              {updatedAt}
-            </Text>
-          </View>
-        </Surface>
+        {/* Record */}
+        <View style={styles.card}>
+          <InfoRow icon="calendar-plus" label="Creada" value={formatDate(createdAt)} />
+          <View style={styles.divider} />
+          <InfoRow icon="calendar-edit" label="Última actualización" value={formatDate(updatedAt)} />
+        </View>
       </ScrollView>
+
+      {hasActions && (
+        <BottomActionBar>
+          <View style={styles.actions}>
+            {onToggleActive && (
+              <Button
+                mode="outlined"
+                icon={isActive ? "eye-off-outline" : "eye-outline"}
+                onPress={toggleActive}
+                loading={togglingActive}
+                disabled={togglingActive}
+                style={[authFormStyles.submitButton, styles.flex]}
+                contentStyle={authFormStyles.submitButtonContent}
+              >
+                {isActive ? "Desactivar" : "Activar"}
+              </Button>
+            )}
+            {onEdit && (
+              <Button
+                mode="contained"
+                icon="pencil"
+                onPress={onEdit}
+                style={[authFormStyles.submitButton, styles.flex]}
+                contentStyle={authFormStyles.submitButtonContent}
+              >
+                Editar
+              </Button>
+            )}
+          </View>
+        </BottomActionBar>
+      )}
+
+      <ConfirmDialog
+        visible={confirmingDeactivate}
+        icon="eye-off-outline"
+        title="¿Desactivar organización?"
+        message={`${name} dejará de verse para los visitantes y no recibirá nuevos agendamientos. Puedes activarla de nuevo cuando quieras.`}
+        confirmLabel="Desactivar"
+        destructive
+        onConfirm={() => {
+          setConfirmingDeactivate(false);
+          onToggleActive?.(false);
+        }}
+        onCancel={() => setConfirmingDeactivate(false)}
+      />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: COLORS.screen,
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    padding: 16,
-    paddingBottom: 8,
-  },
-  titleContainer: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginRight: 8,
-  },
-  title: {
-    fontWeight: 'bold',
-    flexShrink: 1,
-  },
-  statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  statusText: {
-    color: 'white',
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  scrollView: {
+  flex: {
     flex: 1,
   },
   content: {
     padding: 16,
+    paddingBottom: 32,
     gap: 16,
   },
-  imageContainer: {
-    borderRadius: 12,
-    overflow: 'hidden',
+  image: {
+    width: "100%",
+    aspectRatio: 16 / 9,
+    borderRadius: 16,
   },
-  organizationImage: {
-    width: '100%',
-    height: 200,
+  imagePlaceholder: {
+    backgroundColor: COLORS.skeleton,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  section: {
-    borderRadius: 12,
-    padding: 16,
-  },
-  sectionTitle: {
-    marginBottom: 16,
-    fontWeight: 'bold',
-  },
-  infoRow: {
-    marginBottom: 12,
-  },
-  label: {
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
     marginBottom: 4,
   },
-  value: {
-    fontWeight: '500',
+  title: {
+    fontWeight: "bold",
+    color: COLORS.text,
   },
-  daysContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 16,
+  statusPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 16,
   },
-  dayChipSelected: {
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  description: {
+    color: COLORS.text,
+    marginTop: 12,
+    lineHeight: 22,
+  },
+  card: {
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: COLORS.card,
+  },
+  cardTitle: {
+    fontWeight: "bold",
+    color: COLORS.text,
     marginBottom: 8,
-    backgroundColor: 'green',
   },
-  dayChipNotSelected: {
-    marginBottom: 8,
-    backgroundColor: 'red',
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
   },
-  timeSection: {
-    marginBottom: 16,
+  divider: {
+    height: 1,
+    backgroundColor: COLORS.divider,
+    marginVertical: 12,
   },
-  timeSectionTitle: {
-    marginBottom: 8,
-    fontWeight: '600',
+  mutedText: {
+    color: COLORS.muted,
   },
-  timeRow: {
-    flexDirection: 'row',
-    gap: 16,
+  valueText: {
+    color: COLORS.text,
   },
-  timeInfo: {
-    flex: 1,
+  scheduleRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+  },
+  scheduleToday: {
+    backgroundColor: "rgba(46, 92, 69, 0.06)",
+  },
+  actions: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  skeletonLine: {
+    height: 14,
+    borderRadius: 4,
+    backgroundColor: COLORS.skeleton,
   },
 });
 
-export default OrganizationDetailCard; 
+export default OrganizationDetailCard;
