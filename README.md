@@ -36,7 +36,9 @@ The API context path is `/api`. Main workflow endpoints include:
 
 | Method | Path | Purpose |
 |---|---|---|
-| `POST` | `/api/auth/login` | Sign in and receive a token |
+| `POST` | `/api/auth/login` | Sign in and receive an access token and a refresh token |
+| `POST` | `/api/auth/refresh` | Exchange a refresh token for new tokens |
+| `POST` | `/api/user/session/logout` | Sign out and revoke the refresh token |
 | `GET` | `/api/explorer/organizations` | Browse active organizations |
 | `GET` | `/api/explorer/organizations/{organizationId}/routes` | Browse active routes at an organization |
 | `POST` | `/api/explorer/appointments` | Schedule a visit |
@@ -45,6 +47,16 @@ The API context path is `/api`. Main workflow endpoints include:
 | `POST` | `/api/admin/appointments/{appointmentId}/assignGuide` | Assign a guide to an appointment |
 
 See the OpenAPI UI at `http://localhost:8080/api/swagger-ui/index.html` and the API specification at `http://localhost:8080/api/v3/api-docs`. The service status and release page is `http://localhost:8080/api/`.
+
+## Sessions
+
+Signing in returns a short-lived access token (`token`, 30 minutes) and a refresh token (`refreshToken`, 30 days). Requests send the access token as `Authorization: Bearer <token>`. When it expires the API answers `401`, and the app calls `POST /api/auth/refresh` with `{"refreshToken": "..."}` to get a new pair and retry the request, so users keep browsing without signing in again.
+
+- Each refresh replaces the refresh token and restarts its 30 days, so a session only ends after 30 days without using the app. The app then shows the login with "Tu sesión expiró".
+- Refresh tokens are stored hashed in the `refresh_tokens` collection, which a TTL index (migration `V005`) cleans up after they expire. Reusing a refresh token that was already replaced revokes every token of that sign-in, since it may have been stolen.
+- Signing out revokes the refresh token; changing the password or deleting the account revokes all of the user's refresh tokens.
+- The app keeps the refresh token in the device's secure storage (`expo-secure-store`), not in the persisted Redux state.
+- Durations come from `security.jwt.access-expiration-minutes` and `security.jwt.refresh-expiration-days`. Override them in the test profile with `TEST_JWT_ACCESS_MINUTES` and `TEST_JWT_REFRESH_DAYS`, for example `TEST_JWT_ACCESS_MINUTES=1` to try token renewal without waiting.
 
 ## Run Locally
 
@@ -126,7 +138,15 @@ curl -X POST http://localhost:8080/api/auth/login \
   -d '{"email":"workflow.tourist@example.com","password":"Tourist123!"}'
 ```
 
-Use the returned token as `Authorization: Bearer <token>` when creating an appointment. The demo route ID is `workflow-route-1`:
+Use the returned `token` as `Authorization: Bearer <token>` when creating an appointment. When it expires, get a new one with the returned `refreshToken`:
+
+```bash
+curl -X POST http://localhost:8080/api/auth/refresh \
+  -H 'Content-Type: application/json' \
+  -d '{"refreshToken":"<refreshToken>"}'
+```
+
+The demo route ID is `workflow-route-1`:
 
 ```bash
 event_date=$(date -u -d '+14 days' '+%Y-%m-%dT00:00:00.000Z')
