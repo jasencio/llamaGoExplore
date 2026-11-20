@@ -1,4 +1,5 @@
 import FloatingBackButton from "@/components/FloatingBackButton";
+import HeroImage, { HERO_HEIGHT, useLightStatusBar } from "@/components/HeroImage";
 import {
   loadingOrganizationRoutesSelector,
   loadingOrganizationSelector,
@@ -19,7 +20,6 @@ import {
 } from "@/utils/scheduleUtils";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { setStatusBarStyle } from "expo-status-bar";
 import React, { useEffect, useState } from "react";
 import {
   Image,
@@ -34,8 +34,6 @@ import { Button, Text, useTheme } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 
-const HERO_HEIGHT = 280;
-
 const COLORS = {
   screen: "#F8F6F0",
   card: "#FFFFFF",
@@ -48,32 +46,6 @@ const COLORS = {
 };
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
-
-const HeroImage = ({ uri }: { uri?: string }) => {
-  const theme = useTheme();
-  const [failed, setFailed] = useState(false);
-
-  if (!uri || failed) {
-    return (
-      <View style={[styles.hero, styles.heroPlaceholder]}>
-        <MaterialCommunityIcons
-          name="image-filter-hdr"
-          size={64}
-          color={theme.colors.primary}
-          style={{ opacity: 0.4 }}
-        />
-      </View>
-    );
-  }
-  return (
-    <Image
-      source={{ uri }}
-      style={styles.hero}
-      resizeMode="cover"
-      onError={() => setFailed(true)}
-    />
-  );
-};
 
 const QuickAction = ({
   icon,
@@ -280,13 +252,7 @@ const OrganizationScreen = () => {
     }, [getOrganizationData])
   );
 
-  // Light status bar text over the hero image, restored when leaving the screen
-  useFocusEffect(
-    React.useCallback(() => {
-      setStatusBarStyle("light");
-      return () => setStatusBarStyle("dark");
-    }, [])
-  );
+  useLightStatusBar();
 
   useEffect(() => {
     if (organization?.id) {
@@ -353,11 +319,7 @@ const OrganizationScreen = () => {
   return (
     <View style={styles.screen}>
       <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
-        <View>
-          <HeroImage uri={organization.image?.publicUrl} />
-          {/* Darkens the status bar area so its light text stays readable */}
-          <View style={[styles.statusBarScrim, { height: insets.top + 8 }]} />
-        </View>
+        <HeroImage uri={organization.image?.publicUrl} />
 
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 32 }]}>
           {/* Overview */}
@@ -481,13 +443,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.skeleton,
     alignItems: "center",
     justifyContent: "center",
-  },
-  statusBarScrim: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: "rgba(0, 0, 0, 0.25)",
   },
   sheet: {
     marginTop: -24,
