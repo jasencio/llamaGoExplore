@@ -34,3 +34,5 @@ aws:
   secretKey: ${TEST_AWS_SECRET_KEY:test-secret-key}
   bucketName: ${TEST_AWS_BUCKET_NAME:test-bucket}
   region: ${TEST_AWS_REGION:us-east-1}
+  # Local S3 (RustFS) from docker/compose.yaml. Use http://<LAN-IP>:9000 (or http://10.0.2.2:9000 on the Android emulator) to load images from a device.
+  endpoint: ${TEST_AWS_ENDPOINT:http://localhost:9000}
