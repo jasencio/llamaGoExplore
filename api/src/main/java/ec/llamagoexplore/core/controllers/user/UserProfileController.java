@@ -1,5 +1,6 @@
 package ec.llamagoexplore.core.controllers.user;
 
+import ec.llamagoexplore.core.payload.request.UpdateAvatarRequest;
 import ec.llamagoexplore.core.payload.request.UpdateUserRequest;
 import ec.llamagoexplore.core.services.UserProfileService;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +30,16 @@ public class UserProfileController {
     @PutMapping("/me")
     public ResponseEntity<?> updateUserProfile(@RequestBody UpdateUserRequest updateUserRequest) {
         return userProfileService.updateUserProfile(updateUserRequest);
+    }
+
+    @PutMapping("/me/avatar")
+    public ResponseEntity<?> updateAvatar(@RequestBody UpdateAvatarRequest updateAvatarRequest) {
+        return userProfileService.updateAvatar(updateAvatarRequest);
+    }
+
+    @DeleteMapping("/me/avatar")
+    public ResponseEntity<?> deleteAvatar() {
+        return userProfileService.deleteAvatar();
     }
 
     @DeleteMapping("/me")

@@ -1,5 +1,6 @@
 package ec.llamagoexplore.core.payload.dto;
 
+import ec.llamagoexplore.core.models.File;
 import ec.llamagoexplore.core.models.enums.ERole;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -23,6 +24,7 @@ public class UserDto {
     private String email;
     private String phone;
     private Set<ERole> roles;
+    private File avatar;
 
 
 }

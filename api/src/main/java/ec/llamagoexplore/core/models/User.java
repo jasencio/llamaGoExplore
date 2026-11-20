@@ -47,6 +47,7 @@ public class User implements UserDetails {
   private Set<ERole> roles;
   @DBRef
   private Organization organization;
+  private File avatar;
   @JsonIgnore
   private Date deletedAt;
 
