@@ -10,17 +10,35 @@ const DAY_NAMES = [
   "Saturday",
 ];
 
+// Days of the week in display order, with their Spanish labels
+export const WEEK_DAYS = [
+  { value: "Monday", label: "Lunes" },
+  { value: "Tuesday", label: "Martes" },
+  { value: "Wednesday", label: "Miércoles" },
+  { value: "Thursday", label: "Jueves" },
+  { value: "Friday", label: "Viernes" },
+  { value: "Saturday", label: "Sábado" },
+  { value: "Sunday", label: "Domingo" },
+];
+
 export interface DaySchedule {
   open: string;
   close: string;
 }
 
+export const getDayName = (date: Date = new Date()) => DAY_NAMES[date.getDay()];
+
 // Opening hours of an organization for the given date, or null when closed that day
 export const getDaySchedule = (
   organization: Organization,
   date: Date = new Date()
+): DaySchedule | null => getScheduleForDay(organization, getDayName(date));
+
+// Opening hours of an organization for a day name ("Monday"...), or null when closed
+export const getScheduleForDay = (
+  organization: Organization,
+  dayName: string
 ): DaySchedule | null => {
-  const dayName = DAY_NAMES[date.getDay()];
   // The API stores day names with mixed casing (e.g. "MONDAY" and "Monday")
   const isEnabled = organization.daysWeekEnabled?.some(
     (day) => day.toLowerCase() === dayName.toLowerCase()
