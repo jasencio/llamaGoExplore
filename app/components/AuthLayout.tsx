@@ -59,57 +59,59 @@ const AuthLayout = ({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Guest access */}
-          <View style={styles.topBar}>
-            <Button mode="text" onPress={onExplore} disabled={isLoading}>
-              Explorar sin cuenta
-            </Button>
-          </View>
-
-          {/* Brand */}
-          <View style={[styles.brand, compactBrand && styles.brandCompact]}>
-            <View
-              style={[
-                styles.logoContainer,
-                { width: logoSize, height: logoSize, borderRadius: logoSize / 2 },
-              ]}
-            >
-              <Image
-                source={require("../assets/images/icon.png")}
-                style={{
-                  width: logoImageSize,
-                  height: logoImageSize,
-                  marginLeft: logoOffset,
-                  marginTop: logoOffset,
-                }}
-                accessibilityIgnoresInvertColors
-              />
+          <View style={styles.inner}>
+            {/* Guest access */}
+            <View style={styles.topBar}>
+              <Button mode="text" onPress={onExplore} disabled={isLoading}>
+                Explorar sin cuenta
+              </Button>
             </View>
-            <Text
-              variant="titleLarge"
-              style={[styles.brandName, { color: theme.colors.primary }]}
-            >
-              llamaGoExplore
-            </Text>
-            {!compactBrand && (
-              <Text variant="bodyMedium" style={styles.mutedText}>
-                Rutas y senderos para tu próxima aventura
+
+            {/* Brand */}
+            <View style={[styles.brand, compactBrand && styles.brandCompact]}>
+              <View
+                style={[
+                  styles.logoContainer,
+                  { width: logoSize, height: logoSize, borderRadius: logoSize / 2 },
+                ]}
+              >
+                <Image
+                  source={require("../assets/images/icon.png")}
+                  style={{
+                    width: logoImageSize,
+                    height: logoImageSize,
+                    marginLeft: logoOffset,
+                    marginTop: logoOffset,
+                  }}
+                  accessibilityIgnoresInvertColors
+                />
+              </View>
+              <Text
+                variant="titleLarge"
+                style={[styles.brandName, { color: theme.colors.primary }]}
+              >
+                llamaGoExplore
               </Text>
-            )}
-          </View>
+              {!compactBrand && (
+                <Text variant="bodyMedium" style={styles.mutedText}>
+                  Rutas y senderos para tu próxima aventura
+                </Text>
+              )}
+            </View>
 
-          {/* Form */}
-          <View style={styles.card}>
-            <Text variant="headlineSmall" style={styles.title}>
-              {title}
-            </Text>
-            <Text variant="bodyMedium" style={[styles.mutedText, styles.subtitle]}>
-              {subtitle}
-            </Text>
-            {children}
-          </View>
+            {/* Form */}
+            <View style={styles.card}>
+              <Text variant="headlineSmall" style={styles.title}>
+                {title}
+              </Text>
+              <Text variant="bodyMedium" style={[styles.mutedText, styles.subtitle]}>
+                {subtitle}
+              </Text>
+              {children}
+            </View>
 
-          {footer && <View style={styles.footer}>{footer}</View>}
+            {footer && <View style={styles.footer}>{footer}</View>}
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </CustomSafeAreaView>
@@ -167,6 +169,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 24,
     paddingBottom: 24,
+  },
+  inner: {
+    // Keeps a readable width on tablets and large phones in landscape
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
   },
   topBar: {
     alignItems: "flex-end",
