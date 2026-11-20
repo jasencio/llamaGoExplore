@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Button, Checkbox, HelperText, Text, TextInput } from "react-native-paper";
+import { Button, HelperText, Text, TextInput } from "react-native-paper";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -16,7 +16,6 @@ import AuthLayout, { AuthErrorBanner, authFormStyles } from "@/components/AuthLa
 const loginSchema = z.object({
   email: z.string().email("Correo electrónico inválido"),
   password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
-  rememberMe: z.boolean(),
 });
 
 const LoginScreen = () => {
@@ -36,7 +35,6 @@ const LoginScreen = () => {
     defaultValues: {
       email: "",
       password: "",
-      rememberMe: false,
     },
   });
 
@@ -162,34 +160,14 @@ const LoginScreen = () => {
         {errors.password?.message}
       </HelperText>
 
-      {/* Remember Me & Forgot Password */}
-      <View style={styles.optionsRow}>
-        <Controller
-          control={control}
-          name="rememberMe"
-          render={({ field: { onChange, value } }) => (
-            <Pressable
-              style={styles.rememberMe}
-              onPress={() => onChange(!value)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: value }}
-            >
-              <Checkbox.Android
-                status={value ? "checked" : "unchecked"}
-                onPress={() => onChange(!value)}
-              />
-              <Text variant="bodyMedium">Recuérdame</Text>
-            </Pressable>
-          )}
-        />
-        <Button
-          mode="text"
-          compact
-          onPress={() => router.push("/forgotpassword")}
-        >
-          ¿Olvidaste tu contraseña?
-        </Button>
-      </View>
+      <Button
+        mode="text"
+        compact
+        onPress={() => router.push("/forgotpassword")}
+        style={styles.forgotPassword}
+      >
+        ¿Olvidaste tu contraseña?
+      </Button>
 
       <Button
         mode="contained"
@@ -206,16 +184,11 @@ const LoginScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  optionsRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+  forgotPassword: {
+    // Right-aligned under the password, with its text lined up with the field's edge
+    alignSelf: "flex-end",
+    marginRight: -8,
     marginBottom: 16,
-  },
-  rememberMe: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginLeft: -8,
   },
 });
 
