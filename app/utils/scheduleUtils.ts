@@ -21,6 +21,13 @@ export const WEEK_DAYS = [
   { value: "Sunday", label: "Domingo" },
 ];
 
+// Canonical day names ("Monday"...) in week order, without duplicates. The API stores
+// some days in mixed casing (e.g. both "MONDAY" and "Monday").
+export const normalizeDays = (days?: string[] | null): string[] =>
+  WEEK_DAYS.map((day) => day.value).filter((value) =>
+    (days ?? []).some((day) => day.toLowerCase() === value.toLowerCase())
+  );
+
 export interface DaySchedule {
   open: string;
   close: string;

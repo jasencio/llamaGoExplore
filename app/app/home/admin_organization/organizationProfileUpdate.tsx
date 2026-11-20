@@ -74,7 +74,7 @@ const OrganizationProfileUpdate = () => {
   }
 
   return (
-    <CustomSafeAreaView>
+    <CustomSafeAreaView edges={["left", "right"]}>
       <View style={styles.container}>
         <OrganizationForm
           organization={organization}

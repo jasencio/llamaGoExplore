@@ -1,88 +1,59 @@
-import CustomSafeAreaView from "@/components/CustomSafeAreaView";
-import React from "react";
-import { View, StyleSheet } from "react-native";
+import React, { useState } from "react";
+import { Snackbar } from "react-native-paper";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch } from "@/store";
 import { getOrganization, updateOrganization } from "@/slices/organizationSlice";
-import { sessionDataSelector } from "@/selectors/sessionSelector";
 import {
-  loadingOrganizationSelector,
   loadingOrganizationUpdateSelector,
   organizationSelector,
-  successOrganizationUpdateSelector,
 } from "@/selectors/organizationSelector";
-import LoadingScreen from "@/components/LoadingScreen";
 import OrganizationForm, { OrganizationFormData } from "@/components/OrganizationForm";
 
 const OrganizationEdit = () => {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const dispatch = useDispatch<AppDispatch>();
-  const sessionData = useSelector(sessionDataSelector);
-  const organization = useSelector(organizationSelector);
-  const isLoadingOrganization = useSelector(loadingOrganizationSelector);
-  const isLoadingOrganizationUpdate = useSelector(loadingOrganizationUpdateSelector);
-  const successOrganizationUpdate = useSelector(successOrganizationUpdateSelector);
+  const storedOrganization = useSelector(organizationSelector);
+  const saving = useSelector(loadingOrganizationUpdateSelector);
+  const [message, setMessage] = useState<string | null>(null);
 
-  const fetchOrganizationData = React.useCallback(() => {
-    if (sessionData) {
-      dispatch(getOrganization(id as string));
-    }
-  }, [sessionData, dispatch]);
+  // Ignore an organization left in the store by a previous screen
+  const organization = storedOrganization?.id === id ? storedOrganization : undefined;
 
   useFocusEffect(
     React.useCallback(() => {
-      fetchOrganizationData();
-    }, [fetchOrganizationData])
+      dispatch(getOrganization(id));
+    }, [dispatch, id])
   );
 
-  const handleSubmit = (data: OrganizationFormData) => {
-    dispatch(updateOrganization({
-      organization: {
-        ...data,
-        id: id as string,
-        isActive: data.isActive ?? false
-      },
-      image: data.image
-    }));
-  };
-
-  const handleCancel = () => {
-    router.back();
-  };
-
-  React.useEffect(() => {
-    if (successOrganizationUpdate) {
-      router.push('/home/admin/organization/organizationList');
+  const handleSubmit = async ({ image, ...data }: OrganizationFormData) => {
+    if (!organization) return;
+    try {
+      await dispatch(
+        updateOrganization({ organization: { ...organization, ...data, image: organization.image }, image })
+      ).unwrap();
+      // Back to the detail, which reloads the organization
+      router.back();
+    } catch {
+      setMessage("No pudimos guardar los cambios. Inténtalo de nuevo.");
     }
-  }, [successOrganizationUpdate]);
-
-  if (isLoadingOrganization) {
-    return <LoadingScreen />;
-  }
+  };
 
   return (
-    <CustomSafeAreaView>
-      <View style={styles.container}>
-        <OrganizationForm
-          organization={organization}
-          isLoading={isLoadingOrganization}
-          isLoadingUpdate={isLoadingOrganizationUpdate}
-          onSubmit={handleSubmit}
-          onCancel={handleCancel}
-          showActiveToggle={true}
-        />
-      </View>
-    </CustomSafeAreaView>
+    <>
+      <OrganizationForm
+        organization={organization}
+        isLoading={!organization}
+        isLoadingUpdate={saving}
+        onSubmit={handleSubmit}
+        submitLabel="Guardar cambios"
+      />
+      <Snackbar visible={!!message} onDismiss={() => setMessage(null)} duration={3000}>
+        {message}
+      </Snackbar>
+    </>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#f5f5f5",
-  },
-});
 
 export default OrganizationEdit;
