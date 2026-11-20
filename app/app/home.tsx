@@ -68,7 +68,7 @@ const HomePage = () => {
           borderTopColor: '#E0E0E0',
           outlineColor: '#E0E0E0',
         }}
-        activeColor="#4CAF50"
+        activeColor={theme.colors.primary}
         inactiveColor="#9E9E9E"
         labeled={false}
         compact={true}

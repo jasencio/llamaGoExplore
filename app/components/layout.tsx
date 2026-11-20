@@ -6,7 +6,7 @@ import {
   Keyboard,
   Platform,
 } from "react-native";
-import { Appbar, Drawer } from "react-native-paper";
+import { Appbar, Drawer, useTheme } from "react-native-paper";
 import CustomSafeAreaView from "./CustomSafeAreaView";
 import { useRouter } from "expo-router";
 // import { usePathname } from "expo-router";
@@ -28,6 +28,7 @@ export interface Props {
 const Layout: React.FC<Props> = ({ children, isHeaderAvailable = true, safeAreaEdges }) => {
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
+  const theme = useTheme();
   // const pathname = usePathname();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [active, setActive] = useState("home");
@@ -65,7 +66,10 @@ const Layout: React.FC<Props> = ({ children, isHeaderAvailable = true, safeAreaE
                 icon="menu"
                 onPress={() => setIsDrawerOpen(!isDrawerOpen)}
               />
-              <Appbar.Content title="llamaGoExplore" />
+              <Appbar.Content
+                title="llamaGoExplore"
+                titleStyle={[styles.headerTitle, { color: theme.colors.primary }]}
+              />
               {!sessionData && (
                 <Appbar.Action
                   icon="login"
@@ -236,6 +240,11 @@ const styles = StyleSheet.create({
   },
   header: {
     backgroundColor: "white",
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0EDE6",
+  },
+  headerTitle: {
+    fontWeight: "bold",
   },
 });
 
