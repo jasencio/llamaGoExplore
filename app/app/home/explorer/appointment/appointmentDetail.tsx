@@ -1,4 +1,5 @@
 import BottomActionBar from "@/components/BottomActionBar";
+import VisitStatusBanner from "@/components/VisitStatusBanner";
 import {
   appointmentSelector,
   cancellingAppointmentSelector,
@@ -246,6 +247,10 @@ export default function AppointmentDetail() {
             </View>
           </View>
 
+          <View style={styles.bannerSpacing}>
+            <VisitStatusBanner appointment={appointment} />
+          </View>
+
           <DetailRow icon="calendar" label="Fecha" value={visitDate} />
           <DetailRow
             icon="clock-outline"
@@ -454,6 +459,9 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.skeleton,
     alignItems: "center",
     justifyContent: "center",
+  },
+  bannerSpacing: {
+    marginTop: 12,
   },
   statusPill: {
     flexDirection: "row",

@@ -13,8 +13,7 @@ import { loadingSelector, sessionDataSelector } from "@/selectors/sessionSelecto
 import { appointmentsSelector } from "@/selectors/explorerSelector";
 import { getAppointments } from "@/slices/explorerSlice";
 import { AppDispatch } from "@/store";
-import { AppointmentStatus } from "@/types/Appointment";
-import { toDateKey } from "@/utils/bookingUtils";
+import { isUpcomingVisit } from "@/utils/bookingUtils";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 
 const HomePage = () => {
@@ -43,13 +42,7 @@ const HomePage = () => {
 
   const upcomingVisits = useMemo(() => {
     if (!sessionData) return 0;
-    const today = toDateKey(new Date());
-    return (appointments ?? []).filter(
-      (appointment) =>
-        (appointment.status === AppointmentStatus.PENDING ||
-          appointment.status === AppointmentStatus.CONFIRMED) &&
-        toDateKey(new Date(appointment.eventDate)) >= today
-    ).length;
+    return (appointments ?? []).filter(isUpcomingVisit).length;
   }, [appointments, sessionData]);
 
   // Same order for guests and users so TAB_INDICES apply to both

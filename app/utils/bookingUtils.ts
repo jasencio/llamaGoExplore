@@ -1,5 +1,7 @@
+import type React from "react";
+import type { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Organization } from "@/types/Organization";
-import { AppointmentStatus } from "@/types/Appointment";
+import { Appointment, AppointmentStatus } from "@/types/Appointment";
 import { getDayName, getScheduleForDay } from "@/utils/scheduleUtils";
 
 // How many days ahead a visit can be booked
@@ -80,6 +82,45 @@ export const toEventDate = (day: BookingDay) => day.date.toISOString();
 
 export const formatBookingDay = (date: Date) =>
   date.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+
+// Whole days from today to the visit date (0 = today, negative = past)
+export const getDaysUntil = (eventDate: string) => {
+  const visit = new Date(eventDate);
+  const visitDay = new Date(visit.getFullYear(), visit.getMonth(), visit.getDate());
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((visitDay.getTime() - today.getTime()) / 86400000);
+};
+
+export const formatDaysUntil = (days: number) => {
+  if (days === 0) return "Hoy";
+  if (days === 1) return "Mañana";
+  return `En ${days} días`;
+};
+
+// A visit is upcoming while it is pending or confirmed and its day has not passed
+export const isUpcomingVisit = (appointment: Appointment) =>
+  (appointment.status === AppointmentStatus.PENDING ||
+    appointment.status === AppointmentStatus.CONFIRMED) &&
+  getDaysUntil(appointment.eventDate) >= 0;
+
+export const getStatusIcon = (
+  status: AppointmentStatus | undefined
+): React.ComponentProps<typeof MaterialCommunityIcons>["name"] => {
+  switch (status) {
+    case AppointmentStatus.PENDING:
+      return "clock-outline";
+    case AppointmentStatus.CONFIRMED:
+      return "check-circle";
+    case AppointmentStatus.CANCELLED:
+      return "close-circle";
+    case AppointmentStatus.COMPLETED:
+    case AppointmentStatus.FINISHED:
+      return "flag-checkered";
+    default:
+      return "help-circle-outline";
+  }
+};
 
 export const getStatusColor = (status: AppointmentStatus | undefined) => {
   switch (status) {
