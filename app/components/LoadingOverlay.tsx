@@ -23,7 +23,7 @@ const LoadingOverlay: React.FC<LoadingOverlayProps> = ({ visible, message }) => 
 
 const styles = StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(255, 255, 255, 0.7)',
     justifyContent: 'center',
     alignItems: 'center',

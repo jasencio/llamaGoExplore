@@ -223,7 +223,7 @@ const UserDetail = () => {
 
         <Button
           mode="contained"
-          onPress={handleSubmit(onSubmit)}
+          onPress={() => handleSubmit(onSubmit)()}
           style={styles.saveButton}
           disabled={selectedRoles?.length === 0}
         >

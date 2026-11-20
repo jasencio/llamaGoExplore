@@ -159,7 +159,7 @@ const LoginScreen = () => {
       {/* Login Button */}
       <Button
         mode="contained"
-        onPress={handleSubmit(onSubmit)}
+        onPress={() => handleSubmit(onSubmit)()}
         style={{ marginBottom: 10 }}
       >
         Iniciar sesión

@@ -41,7 +41,7 @@ export const store = configureStore({
         // 👇 Ignore redux-persist actions
         ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
       },
-    }).concat(thunk),
+    }),
 });
 
 // Create persistor

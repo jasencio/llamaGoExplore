@@ -366,7 +366,7 @@ const OrganizationCreate = () => {
             </Button>
             <Button
               mode="contained"
-              onPress={handleSubmit(onSubmit)}
+              onPress={() => handleSubmit(onSubmit)()}
               style={[styles.button]}
             >
               Crear

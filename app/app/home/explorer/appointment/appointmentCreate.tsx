@@ -232,7 +232,7 @@ export default function AppointmentCreate() {
             )}
             <Button
               mode="contained"
-              onPress={handleSubmit(onSubmit)}
+              onPress={() => handleSubmit(onSubmit)()}
               style={styles.button}
               disabled={!isValid}
             >

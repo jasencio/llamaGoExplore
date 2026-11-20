@@ -249,7 +249,7 @@ const RouteEditScreen = () => {
         <View style={styles.buttonContainer}>
           <Button 
             mode="contained" 
-            onPress={handleSubmit(onSubmit)} 
+            onPress={() => handleSubmit(onSubmit)()} 
             style={styles.button}
           >
             Guardar Cambios

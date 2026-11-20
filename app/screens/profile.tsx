@@ -399,7 +399,7 @@ export default function Profile({ currentTab }: ProfileProps) {
 
                 <Button
                   mode="contained"
-                  onPress={handleSubmit(onSubmit)}
+                  onPress={() => handleSubmit(onSubmit)()}
                   style={styles.button}
                   contentStyle={styles.buttonContent}
                   loading={isLoading}
