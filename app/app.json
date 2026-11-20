@@ -7,7 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "app",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.llamagoexplore.app"
@@ -18,8 +17,6 @@
         "backgroundColor": "#ffffff"
       },
       "package": "com.llamagoexplore.app",
-      "targetSdkVersion": 35,
-      "compileSdkVersion": 35,
       "permissions": [
         "android.permission.INTERNET",
         "android.permission.ACCESS_NETWORK_STATE"
@@ -59,10 +56,13 @@
         {
           "android": {
             "compileSdkVersion": 35,
-            "targetSdkVersion": 35
+            "targetSdkVersion": 35,
+            "usesCleartextTraffic": true
           }
         }
-      ]
+      ],
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true
@@ -74,7 +74,7 @@
       "eas": {
         "projectId": "e37fb091-a02e-4ee8-b1ce-d1dbd6847fbb"
       }
-    }
-  },
-  "owner": "asenciojav42"
+    },
+    "owner": "asenciojav42"
+  }
 }
