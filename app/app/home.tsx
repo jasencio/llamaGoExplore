@@ -113,7 +113,10 @@ const HomePage = () => {
     return index === TAB_INDICES.APPOINTMENTS ? (
       <Appoinments currentTab={index} onExplore={goExplore} />
     ) : (
-      <Profile currentTab={index} />
+      <Profile
+        currentTab={index}
+        onOpenVisits={() => setIndex(TAB_INDICES.APPOINTMENTS)}
+      />
     );
   };
 

@@ -7,6 +7,7 @@ interface ProfileState {
   profileData?: ProfileResponse;
   loading: boolean;
   loadingUpdate: boolean;
+  loadingAvatar: boolean;
   error: string | null;
   successUpdate: boolean;
 }
@@ -15,6 +16,7 @@ const initialState: ProfileState = {
   profileData: undefined,
   loading: false,
   loadingUpdate: false,
+  loadingAvatar: false,
   error: null,
   successUpdate: false,
 };
@@ -60,6 +62,36 @@ export const fetchUpdateProfile = createAsyncThunk(
   }
 );
 
+// imageBase64: JPEG data without the "data:" prefix
+export const fetchUpdateAvatar = createAsyncThunk(
+  "profile/fetchUpdateAvatar",
+  async (imageBase64: string, thunkAPI) => {
+    try {
+      const response = await axiosInstance.put<ApiResponse<ProfileResponse>>(
+        "user/profile/me/avatar",
+        { imageBase64 }
+      );
+      return response?.data?.data;
+    } catch {
+      return thunkAPI.rejectWithValue("No se pudo guardar la foto");
+    }
+  }
+);
+
+export const fetchDeleteAvatar = createAsyncThunk(
+  "profile/fetchDeleteAvatar",
+  async (_: void, thunkAPI) => {
+    try {
+      const response = await axiosInstance.delete<ApiResponse<ProfileResponse>>(
+        "user/profile/me/avatar"
+      );
+      return response?.data?.data;
+    } catch {
+      return thunkAPI.rejectWithValue("No se pudo eliminar la foto");
+    }
+  }
+);
+
 export const profileSlice = createSlice({
   name: "profile",
   initialState,
@@ -92,6 +124,26 @@ export const profileSlice = createSlice({
         state.loadingUpdate = false;
         state.error = action?.error?.message || "Something went wrong";
         state.successUpdate = false;
+      })
+      .addCase(fetchUpdateAvatar.pending, (state) => {
+        state.loadingAvatar = true;
+      })
+      .addCase(fetchUpdateAvatar.fulfilled, (state, action) => {
+        state.loadingAvatar = false;
+        state.profileData = action.payload;
+      })
+      .addCase(fetchUpdateAvatar.rejected, (state) => {
+        state.loadingAvatar = false;
+      })
+      .addCase(fetchDeleteAvatar.pending, (state) => {
+        state.loadingAvatar = true;
+      })
+      .addCase(fetchDeleteAvatar.fulfilled, (state, action) => {
+        state.loadingAvatar = false;
+        state.profileData = action.payload;
+      })
+      .addCase(fetchDeleteAvatar.rejected, (state) => {
+        state.loadingAvatar = false;
       });
   },
 });
