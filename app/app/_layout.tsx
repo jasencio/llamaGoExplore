@@ -30,7 +30,19 @@ function AppContent() {
   }, [sessionData]);
 
   return (
-    <Stack>
+    <Stack
+      screenOptions={{
+        // Same back button on both platforms: chevron/arrow only, without the
+        // previous screen's title that iOS shows by default
+        headerBackButtonDisplayMode: "minimal",
+        headerTintColor: appTheme.colors.primary,
+        headerTitleAlign: "center",
+        headerTitleStyle: { fontWeight: "bold", color: appTheme.colors.onSurface },
+        headerStyle: { backgroundColor: appTheme.colors.surface },
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: appTheme.colors.background },
+      }}
+    >
       <Stack.Screen
         name="index"
         options={{
@@ -57,7 +69,8 @@ function AppContent() {
       {/*Explorer */}
       <Stack.Screen name="home/explorer/appointment/appointmentCreate" options={{ title: "Agendamiento" }} />
       <Stack.Screen name="home/explorer/appointment/appointmentDetail" options={{ title: "Detalle Agendamiento" }} />
-      <Stack.Screen name="home/explorer/route/routeList" options={{ title: "Rutas" }} />
+      {/* Full-bleed image with its own floating back button */}
+      <Stack.Screen name="home/explorer/route/routeList" options={{ headerShown: false }} />
       <Stack.Screen name="home/explorer/route/routeDetail" options={{ title: "Ruta" }} />
 
       {/*Guide */}
