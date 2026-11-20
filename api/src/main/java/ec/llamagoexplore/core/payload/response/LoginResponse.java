@@ -20,4 +20,7 @@ public class LoginResponse {
     private Set<ERole> roles;
     private String token;
     private long expiresIn;
+    private String refreshToken;
+    // In milliseconds
+    private long refreshExpiresIn;
 }

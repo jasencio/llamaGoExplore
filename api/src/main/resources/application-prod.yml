@@ -42,7 +42,10 @@ spring:
 security:
   jwt:
     secret-key: ${PROD_JWT_SECRET_KEY}
-    expiration-time: 24  # In hours
+    # Access tokens are renewed silently with a refresh token; the session ends after
+    # refresh-expiration-days without using the app
+    access-expiration-minutes: ${PROD_JWT_ACCESS_MINUTES:30}
+    refresh-expiration-days: ${PROD_JWT_REFRESH_DAYS:30}
 
 aws:
   accessKey: ${PROD_AWS_ACCESSKEY}

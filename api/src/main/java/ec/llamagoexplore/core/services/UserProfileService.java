@@ -8,6 +8,7 @@ import ec.llamagoexplore.core.payload.request.UpdateAvatarRequest;
 import ec.llamagoexplore.core.payload.request.UpdateUserRequest;
 import ec.llamagoexplore.core.repository.UserRepository;
 import ec.llamagoexplore.core.security.services.AuthService;
+import ec.llamagoexplore.core.security.services.RefreshTokenService;
 import ec.llamagoexplore.core.utils.FileUtils;
 import ec.llamagoexplore.core.utils.ResponseUtil;
 import org.apache.commons.lang3.StringUtils;
@@ -35,9 +36,10 @@ public class UserProfileService {
     private final PasswordEncoder passwordEncoder;
     private final FileUtils fileUtils;
     private final S3Service s3Service;
+    private final RefreshTokenService refreshTokenService;
 
 
-    public UserProfileService(UserRepository userRepository , MessageSource messageSource, UserMapper userMapper, AuthService authenticationService,PasswordEncoder passwordEncoder, FileUtils fileUtils, S3Service s3Service) {
+    public UserProfileService(UserRepository userRepository , MessageSource messageSource, UserMapper userMapper, AuthService authenticationService,PasswordEncoder passwordEncoder, FileUtils fileUtils, S3Service s3Service, RefreshTokenService refreshTokenService) {
         this.userRepository = userRepository;
         this.messageSource = messageSource;
         this.userMapper = userMapper;
@@ -45,6 +47,7 @@ public class UserProfileService {
         this.passwordEncoder = passwordEncoder;
         this.fileUtils = fileUtils;
         this.s3Service = s3Service;
+        this.refreshTokenService = refreshTokenService;
     }
 
     public ResponseEntity<?> getUserProfile() {
@@ -74,10 +77,15 @@ public class UserProfileService {
         if(StringUtils.isNoneEmpty(updateUserRequest.getEmail())){
             user.setEmail(updateUserRequest.getEmail());
         }
-        if(StringUtils.isNoneEmpty(updateUserRequest.getPassword())){
+        boolean passwordChanged = StringUtils.isNoneEmpty(updateUserRequest.getPassword());
+        if(passwordChanged){
             user.setPassword(passwordEncoder.encode(updateUserRequest.getPassword()));
         }
         userRepository.save(user);
+        if (passwordChanged) {
+            // Other devices must sign in again with the new password
+            refreshTokenService.revokeAllForUser(user.getId());
+        }
         return ResponseUtil.success(userMapper.toUserDto(user));
     }
 
@@ -143,6 +151,7 @@ public class UserProfileService {
                     return new CustomException(userNotFoundMessage, 404);});
         user.setDeletedAt(new Date());
         userRepository.save(user);
+        refreshTokenService.revokeAllForUser(user.getId());
         authenticationService.doLogout(authHeader);
         String successMessage = messageSource.getMessage("user.profile.success.delete", null,"Usuario eliminado con éxito",locale);
         return ResponseUtil.success(successMessage);

@@ -30,6 +30,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final UserDetailsService userDetailsService;
     private final BlacklistTokenService blacklistTokenService;
 
+    // Login, sign-up, refresh and logout must work even if the app still sends an expired
+    // token; logout reads the header itself and revokes the refresh token from the body
+    @Override
+    protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
+        String path = request.getServletPath();
+        return path.startsWith("/auth/") || path.equals("/user/session/logout");
+    }
+
     @Override
     protected void doFilterInternal(
             @NonNull HttpServletRequest request,

@@ -16,6 +16,7 @@ import java.security.Key;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
+import java.util.UUID;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -27,8 +28,8 @@ public class JwtService {
     @Value("${security.jwt.secret-key}")
     private String secretKey;
 
-    @Value("${security.jwt.expiration-time}")
-    private long jwtExpiration;
+    @Value("${security.jwt.access-expiration-minutes}")
+    private long accessExpirationMinutes;
 
     private final String ROLES = "roles";
 
@@ -49,10 +50,11 @@ public class JwtService {
     }
 
     public String getToken(UserDetails user) {
-        return generateToken(new HashMap<>(), user, jwtExpiration);
+        return generateToken(new HashMap<>(), user, accessExpirationMinutes);
     }
 
-    public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails, long validity) {
+    // validityMinutes: how long the token is accepted
+    public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails, long validityMinutes) {
         if (userDetails instanceof User appUser) {
             List<String> roles = appUser.getRoles().stream()
                     .map(Enum::name)
@@ -63,14 +65,18 @@ public class JwtService {
                 .builder()
                 .setClaims(extraClaims)
                 .setSubject(userDetails.getUsername())
+                // Unique id, so two tokens issued in the same second are never identical
+                // (logging out on one device must not blacklist another one)
+                .setId(UUID.randomUUID().toString())
                 .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * validity))
+                .setExpiration(new Date(System.currentTimeMillis() + 1000L * 60 * validityMinutes))
                 .signWith(getSignInKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
 
+    // In milliseconds
     public long getExpirationTime() {
-        return 1000 * 60 * 60 * jwtExpiration;
+        return 1000L * 60 * accessExpirationMinutes;
     }
 
     public boolean isTokenValid(String token, UserDetails userDetails) {

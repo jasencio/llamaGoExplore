@@ -27,7 +27,10 @@ spring:
 security:
   jwt:
     secret-key: ${TEST_JWT_SECRET_KEY:MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=}
-    expiration-time: 24
+    # Access tokens are renewed silently with a refresh token; the session ends after
+    # refresh-expiration-days without using the app
+    access-expiration-minutes: ${TEST_JWT_ACCESS_MINUTES:30}
+    refresh-expiration-days: ${TEST_JWT_REFRESH_DAYS:30}
 
 aws:
   accessKey: ${TEST_AWS_ACCESS_KEY:test-access-key}
