@@ -35,11 +35,12 @@ const Layout: React.FC<Props> = ({ children, isHeaderAvailable = true, safeAreaE
   const sessionData = useSelector(sessionDataSelector);
   const roles = sessionData?.roles ?? [];
   const isSystemAdmin = roles.includes(RoleType.ADMIN_SYSTEM);
-  // System admins keep the organization tools they already had
-  const isOrganizationAdmin = roles.includes(RoleType.ADMIN_COMPANY) || isSystemAdmin;
+  // System admins only manage users and organizations; the organization tools work on
+  // the user's own organization, which only organization admins have
+  const isOrganizationAdmin = roles.includes(RoleType.ADMIN_COMPANY);
   const isGuide = roles.includes(RoleType.TOURIST_GUIDE);
   // Tourists and guests reach everything from the bottom tabs, so they get no menu
-  const hasMenu = isOrganizationAdmin || isGuide;
+  const hasMenu = isSystemAdmin || isOrganizationAdmin || isGuide;
 
   // Close drawer when clicking outside
   const handleOutsidePress = () => {

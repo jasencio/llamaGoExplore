@@ -58,6 +58,24 @@ Signing in returns a short-lived access token (`token`, 30 minutes) and a refres
 - The app keeps the refresh token in the device's secure storage (`expo-secure-store`), not in the persisted Redux state.
 - Durations come from `security.jwt.access-expiration-minutes` and `security.jwt.refresh-expiration-days`. Override them in the test profile with `TEST_JWT_ACCESS_MINUTES` and `TEST_JWT_REFRESH_DAYS`, for example `TEST_JWT_ACCESS_MINUTES=1` to try token renewal without waiting.
 
+## Roles and Access
+
+Each management area of the API belongs to one role, enforced in `SecurityConfiguration` from the roles in the access token. The app shows each role only its own options, and the API rejects the rest.
+
+| Paths | Access | Used for |
+|---|---|---|
+| `/auth/**`, `/user/session/logout` | Public | Sign in, sign up, token refresh, password recovery, sign out |
+| `GET /explorer/organizations/**`, `GET /explorer/routes/**` | Public | Guests browsing places and routes |
+| `/explorer/**` (appointments), `/user/**` (profile) | Any signed-in user | Booking visits, profile and profile photo |
+| `/config/**`, `/role/**` | `ADMIN_SYSTEM` | Managing users and organizations |
+| `/admin-company/**`, `/admin/**` | `ADMIN_COMPANY` | Managing their own organization: profile, routes, guides and appointments |
+| `/tourist-guide/**` | `TOURIST_GUIDE` | The guide's assigned appointments |
+| Anything else | Public | Status page and API docs |
+
+Requests without a valid access token to a protected path get `401` (`"Inicia sesión para continuar"`), which tells the app to refresh its token or ask the user to sign in. Requests with a role that does not own the path get `403` (`"No tienes permiso para esta acción"`).
+
+System administrators do not use the organization tools: those endpoints work on the user's own organization, and system administrators have none.
+
 ## Run Locally
 
 From the repository root, create a local environment file and start the dependencies:
