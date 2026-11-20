@@ -1,50 +1,69 @@
-# Welcome to your Expo app 👋
+# llamaGoExplore App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Expo and React Native client for llamaGoExplore. Visitors browse organizations and routes and book visits; organization administrators manage routes, guides, and appointments; guides see their assignments; system administrators manage organizations and users.
 
-## Get started
+See the [root README](../README.md) for the architecture, the local Docker services, and how to run the API.
 
-1. Install dependencies
+## Requirements
 
-   ```bash
-   npm install
-   ```
+- Node.js 22 (`nvm use` reads `.nvmrc`)
+- The API running locally (see the root README)
 
-2. Start the app
+## Configuration
 
-   ```bash
-    npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+The app reads its settings from `app/.env`:
 
 ```bash
-npm run reset-project
+# API base URL, including the /api context path
+EXPO_PUBLIC_API_URL=http://localhost:8080/api
+EXPO_PUBLIC_ENVIRONMENT=development
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Pick the API host for where the app runs:
 
-## Learn more
+| Where the app runs | `EXPO_PUBLIC_API_URL` |
+|---|---|
+| Web or iOS simulator | `http://localhost:8080/api` |
+| Android emulator | `http://10.0.2.2:8080/api` |
+| Physical device on the same Wi-Fi | `http://<computer LAN IP>:8080/api` |
 
-To learn more about developing your project with Expo, look at the following resources:
+Images come from the URLs stored by the API, not from this setting. To see them on an emulator or a phone, the API must also be started with a reachable S3 endpoint (`TEST_AWS_ENDPOINT`); see "Images on a phone or emulator" in the root README.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Run
 
-## Join the community
+```bash
+nvm use
+npm ci
+npx expo start
+```
 
-Join our community of developers creating universal apps.
+To build and run the native Android app (development build):
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```bash
+npm run android
+```
+
+The Android identifier is `com.llamagoexplore.app`. `android/` is generated and not tracked; after changing native settings in `app.json`, regenerate it with `npx expo prebuild --clean --platform android`.
+
+## Checks
+
+```bash
+npm run lint
+npx jest --watchAll=false --runInBand
+```
+
+## Project structure
+
+| Path | Contents |
+|---|---|
+| `app/` | Screens, using Expo Router file-based routing. `index.tsx` is login; `home.tsx` is the role-based home with tabs |
+| `app/home/admin/` | System administrator: organizations and users |
+| `app/home/admin_organization/` | Organization administrator: organization profile, routes, guides, and appointments |
+| `app/home/explorer/` | Visitor: browse routes and book appointments |
+| `app/home/guides/` | Guide: assigned appointments |
+| `screens/` | Tab screens used by `home.tsx` (locations, appointments, profile) |
+| `components/` | Shared UI: layout, loading overlays with Lottie, forms, and cards |
+| `slices/`, `selectors/`, `store/` | Redux Toolkit state, persisted with `redux-persist` |
+| `types/` | TypeScript models matching the API payloads |
+| `utils/` | Axios client (`axiosInstance.ts`) and date helpers |
+| `docs/LOTTIE_GUIDE.md` | How to use the Lottie animations |

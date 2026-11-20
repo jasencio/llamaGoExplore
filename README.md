@@ -6,7 +6,7 @@ An ecotourism visit-planning application for discovering places and routes, sche
 
 - `app/`: Expo and React Native client. Expo Router provides file-based navigation; Redux Toolkit manages application state; Axios communicates with the API.
 - `api/`: Spring Boot REST API. Controllers expose HTTP endpoints, services implement business workflows, and Spring Data MongoDB persists application records.
-- `docker/compose.yaml`: Local MongoDB, Redis, and Mailpit services for API development and testing.
+- `docker/compose.yaml`: Local MongoDB, Redis, Mailpit, and S3-compatible storage (RustFS) for API development and testing.
 - `.env.example`: Safe local configuration template. Copy it to `.env`; keep `.env` out of Git.
 
 ```mermaid
@@ -16,10 +16,13 @@ flowchart LR
     API --> Mongo[(MongoDB)]
     API --> Redis[(Redis)]
     API --> Mailpit[Mailpit SMTP]
-    API --> S3[AWS S3 for uploaded images]
+    API --> S3[S3 for uploaded images<br/>AWS in prod, RustFS locally]
+    App -. loads images by public URL .-> S3
 ```
 
-Redis is used for token blacklist operations. Mailpit catches email sent during local testing; inspect its inbox at `http://localhost:8025`. The test profile uses placeholder AWS settings. Image-upload workflows that contact S3 need valid credentials.
+Redis is used for token blacklist operations. Mailpit catches email sent during local testing; inspect its inbox at `http://localhost:8025`.
+
+Uploaded images (organization and route photos) are stored in S3 and saved with a public URL that the app loads directly. In production the API talks to AWS S3. With the `test` profile it talks to a local RustFS container through the optional `aws.endpoint` setting (`TEST_AWS_ENDPOINT`), which switches the S3 client to that endpoint with path-style URLs. When `aws.endpoint` is not set, the client uses AWS as before.
 
 ## Visit Scheduling Workflow
 
@@ -53,13 +56,25 @@ docker compose -f docker/compose.yaml --env-file .env up -d
 docker compose -f docker/compose.yaml --env-file .env ps
 ```
 
-MongoDB and Redis use named volumes, so their data survives normal stops and restarts. Stop the services without deleting data with:
+This starts:
+
+| Service | Address | Notes |
+|---|---|---|
+| MongoDB | `localhost:27017` | |
+| Redis | `localhost:6379` | |
+| Mailpit | SMTP `localhost:1025`, inbox `http://localhost:8025` | |
+| RustFS (S3 API) | `http://<host>:9000` | Listens on all interfaces so a phone on the LAN can load images |
+| RustFS console | `http://localhost:9001` | Sign in with `test-access-key` / `test-secret-key` to browse uploaded images |
+
+The one-shot `s3-init` service creates the `test-bucket` bucket and makes its objects publicly readable, so the app can show images without signed URLs. The S3 credentials and bucket default to the values the `test` profile expects; if you change `S3_ACCESS_KEY`, `S3_SECRET_KEY`, or `S3_BUCKET`, change `TEST_AWS_ACCESS_KEY`, `TEST_AWS_SECRET_KEY`, and `TEST_AWS_BUCKET_NAME` to match.
+
+MongoDB, Redis, and RustFS use named volumes, so their data survives normal stops and restarts. Stop the services without deleting data with:
 
 ```bash
 docker compose -f docker/compose.yaml --env-file .env down
 ```
 
-Do not add `-v` unless you intend to delete the MongoDB and Redis volumes.
+Do not add `-v` unless you intend to delete the MongoDB, Redis, and S3 volumes.
 
 Start the API in a separate terminal:
 
@@ -73,17 +88,33 @@ set +a
 SPRING_PROFILES_ACTIVE=test SEED_WORKFLOW_DATA=true sh ./mvnw spring-boot:run
 ```
 
-The test profile connects to MongoDB at `localhost:27017`, Redis at `localhost:6379`, and Mailpit SMTP at `localhost:1025`. `SEED_WORKFLOW_DATA=true` enables the optional demo-data migration. The seed accounts and records are for local testing only.
+The test profile connects to MongoDB at `localhost:27017` (database `llamagoexplore_test`), Redis at `localhost:6379`, Mailpit SMTP at `localhost:1025`, and S3 at `http://localhost:9000`. `SEED_WORKFLOW_DATA=true` enables the optional demo-data migrations, including demo images. The seed accounts and records are for local testing only.
 
-Start the Expo app in another terminal:
+Start the Expo app in another terminal. The app requires Node.js 22 (see `app/.nvmrc`):
 
 ```bash
 cd app
+nvm use
 npm ci
 EXPO_PUBLIC_API_URL=http://localhost:8080/api npx expo start
 ```
 
 For an Android emulator, the API host is usually `10.0.2.2` instead of `localhost`. For a physical device, use the development computer's LAN IP address.
+
+### Images on a phone or emulator
+
+The S3 endpoint is also used to build each image's public URL, and that URL is stored in MongoDB. With the default `http://localhost:9000`, the stored URLs only work on the development computer. To see images on a device, set the endpoint in `.env` before the images are uploaded:
+
+```bash
+# Physical device on the same Wi-Fi: the computer's LAN IP
+TEST_AWS_ENDPOINT=http://192.168.1.10:9000
+# Android emulator
+TEST_AWS_ENDPOINT=http://10.0.2.2:9000
+```
+
+Images uploaded with a different endpoint keep their old URL. To regenerate the demo images with a new endpoint, stop the API, delete the `V004` record from the `mongo_migrations` collection, and start the API again with `SEED_WORKFLOW_DATA=true`. If the device cannot load an image URL in its browser, check that the computer's firewall allows ports `8080` and `9000`.
+
+The Android app uses the identifier `com.llamagoexplore.app`. The `app/android` directory is generated and not tracked; after changing native settings in `app/app.json`, regenerate it with `npx expo prebuild --clean --platform android`.
 
 ## Test the Scheduling API
 
@@ -131,12 +162,13 @@ Current migrations:
 - `V001SeedRolesMigration`: creates the application role records and a unique role-name index.
 - `V002WorkflowIndexesMigration`: creates indexes for users, routes, and appointments.
 - `V003WorkflowDemoMigration`: optionally seeds test accounts, an organization, a route, and appointments. It is enabled only with `SEED_WORKFLOW_DATA=true`.
+- `V004WorkflowDemoImagesMigration`: optionally uploads the demo images in `api/src/main/resources/demo-images/` to S3 and sets them on the demo organization (`workflow-org-1`) and route (`workflow-route-1`). It is enabled only with `SEED_WORKFLOW_DATA=true` and needs the S3 service running; if the upload fails, the API does not finish starting and the migration is retried on the next start.
 
 To add a migration:
 
 1. Create a class under `api/src/main/java/ec/llamagoexplore/core/migrations/`.
 2. Implement `MongoMigration` and register the class with `@Component`.
-3. Use the next unique version, such as `V004`, and provide a description.
+3. Use the next unique version, such as `V005`, and provide a description.
 4. Make `apply()` safe to retry if the operation partially completes. Check for existing data before creating it, and avoid destructive changes to user data.
 5. Start the API against a test database and verify the migration record and resulting data before using it elsewhere.
 
