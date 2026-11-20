@@ -9,13 +9,22 @@ import { TAB_INDICES } from "@/constants/tabs";
 import LoadingOverlay from "@/components/LoadingOverlay";
 import { useSelector } from "react-redux";
 import { loadingSelector, sessionDataSelector } from "@/selectors/sessionSelector";
+import { useLocalSearchParams } from "expo-router";
 
 const HomePage = () => {
   const isLoading = useSelector(loadingSelector);
   const sessionData = useSelector(sessionDataSelector);
   const insets = useSafeAreaInsets();
   const theme = useTheme();
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
   const [index, setIndex] = React.useState<number>(TAB_INDICES.LOCATIONS);
+
+  // Other screens can open the home on a tab, e.g. after booking a visit
+  React.useEffect(() => {
+    if (tab === "appointments") {
+      setIndex(TAB_INDICES.APPOINTMENTS);
+    }
+  }, [tab]);
   const [routes] = React.useState([
     {
       key: "appoinments",

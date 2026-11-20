@@ -1,477 +1,549 @@
-import CustomSafeAreaView from "@/components/CustomSafeAreaView";
-import LoadingScreen from "@/components/LoadingScreen";
-import { appointmentSelector, loadingAppointmentSelector } from "@/selectors/explorerSelector";
-import { getAppointment } from "@/slices/explorerSlice";
-import { AppDispatch } from "@/store";
-import { getDifficultyTranslation, getDifficultyColor } from "@/types/Route";
-import { AppointmentStatus } from "@/types/Appointment";
-import { formatDate, formatTime } from "@/utils/dateUtils";
-import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
-import { useEffect } from "react";
-import { Image, Dimensions, StyleSheet, ScrollView, View } from "react-native";
+import BottomActionBar from "@/components/BottomActionBar";
 import {
-  Text,
-  Card,
-  useTheme,
-  IconButton,
-  Surface,
-  Divider,
-  Button
-} from "react-native-paper";
+  appointmentSelector,
+  cancellingAppointmentSelector,
+  loadingAppointmentSelector,
+} from "@/selectors/explorerSelector";
+import { cancelAppointment, getAppointment, resetAppointment } from "@/slices/explorerSlice";
+import { AppDispatch } from "@/store";
+import { AppointmentStatus } from "@/types/Appointment";
+import {
+  formatBookingDay,
+  getStatusColor,
+  getStatusTranslation,
+} from "@/utils/bookingUtils";
+import { formatTime } from "@/utils/dateUtils";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import React, { useEffect, useState } from "react";
+import { Image, Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Button, Dialog, Portal, Text, useTheme } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
-import { resetAppointment } from "@/slices/explorerSlice";
 
-const { height } = Dimensions.get("window");
-
-const getStatusColor = (status: AppointmentStatus | undefined) => {
-  switch (status) {
-    case AppointmentStatus.PENDING:
-      return "#FFA000";
-    case AppointmentStatus.CONFIRMED:
-      return "#4CAF50";
-    case AppointmentStatus.CANCELLED:
-      return "#F44336";
-    case AppointmentStatus.COMPLETED:
-      return "#4CAF50";
-    case AppointmentStatus.FINISHED:
-      return "#4CAF50";
-    default:
-      return "#9E9E9E";
-  }
+const COLORS = {
+  screen: "#F8F6F0",
+  card: "#FFFFFF",
+  text: "#1C1B1F",
+  muted: "#6B6B6B",
+  divider: "#F0EDE6",
+  skeleton: "#ECE9E1",
 };
 
-const getStatusTranslation = (status: AppointmentStatus | undefined) => {
-  switch (status) {
-    case AppointmentStatus.PENDING:
-      return "Pendiente";
-    case AppointmentStatus.CONFIRMED:
-      return "Confirmado";
-    case AppointmentStatus.CANCELLED:
-      return "Cancelado";
-    case AppointmentStatus.COMPLETED:
-      return "Completado";
-    case AppointmentStatus.FINISHED:
-      return "Finalizado";
-    default:
-      return "Desconocido";
-  }
+type IconName = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
+
+const DetailRow = ({
+  icon,
+  label,
+  value,
+  last = false,
+}: {
+  icon: IconName;
+  label: string;
+  value: string;
+  last?: boolean;
+}) => {
+  const theme = useTheme();
+  return (
+    <View style={[styles.detailRow, !last && styles.detailDivider]}>
+      <MaterialCommunityIcons name={icon} size={20} color={theme.colors.primary} />
+      <Text variant="bodyMedium" style={styles.detailLabel}>
+        {label}
+      </Text>
+      <Text variant="bodyMedium" style={styles.detailValue}>
+        {value}
+      </Text>
+    </View>
+  );
+};
+
+const NextStep = ({
+  title,
+  description,
+  done,
+  last = false,
+}: {
+  title: string;
+  description: string;
+  done: boolean;
+  last?: boolean;
+}) => {
+  const theme = useTheme();
+  return (
+    <View style={styles.timelineItem}>
+      <View style={styles.timelineMarker}>
+        <View
+          style={[
+            styles.timelineDot,
+            done
+              ? { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary }
+              : { borderColor: COLORS.muted },
+          ]}
+        >
+          {done && <MaterialCommunityIcons name="check" size={12} color="#FFFFFF" />}
+        </View>
+        {!last && <View style={styles.timelineLine} />}
+      </View>
+      <View style={[styles.flex, !last && styles.timelineContent]}>
+        <Text variant="titleSmall" style={styles.cardTitle}>
+          {title}
+        </Text>
+        <Text variant="bodySmall" style={styles.mutedText}>
+          {description}
+        </Text>
+      </View>
+    </View>
+  );
 };
 
 export default function AppointmentDetail() {
   const navigation = useNavigation();
   const theme = useTheme();
-  const { id } = useLocalSearchParams();
-  const dispatch = useDispatch<AppDispatch>();
-  const appointment = useSelector(appointmentSelector);
-  const loadingAppointment = useSelector(loadingAppointmentSelector);
   const router = useRouter();
+  const dispatch = useDispatch<AppDispatch>();
+  const { id, created } = useLocalSearchParams<{ id: string; created?: string }>();
+  const justCreated = created === "1";
+  const storedAppointment = useSelector(appointmentSelector);
+  const loadingAppointment = useSelector(loadingAppointmentSelector);
+  const cancelling = useSelector(cancellingAppointmentSelector);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  // Ignore an appointment left in the store by a previous screen
+  const appointment = storedAppointment?.id === id ? storedAppointment : null;
 
   useEffect(() => {
     navigation.setOptions({
-      headerBackVisible: false
+      title: justCreated ? "Solicitud enviada" : "Tu agendamiento",
+      // After booking, the way out is through the actions below, not back to the form
+      headerBackVisible: !justCreated,
+      gestureEnabled: !justCreated,
     });
-  }, [navigation]);
+  }, [navigation, justCreated]);
 
-  useEffect(() => {
+  const loadAppointment = React.useCallback(() => {
     if (!id) return;
-    dispatch(getAppointment(id as string));
+    setLoadFailed(false);
+    dispatch(getAppointment(id))
+      .unwrap()
+      .then((result) => {
+        if (!result) setLoadFailed(true);
+      })
+      .catch(() => setLoadFailed(true));
   }, [dispatch, id]);
 
-  if (loadingAppointment) {
-    return <LoadingScreen />;
-  }
+  useEffect(() => {
+    loadAppointment();
+  }, [loadAppointment]);
 
-  function closeAppointment() {
-    router.replace("/home");
+  // Leave the stack and open the home, optionally on the appointments tab
+  const goHome = (tab?: "appointments") => {
     dispatch(resetAppointment());
+    if (router.canDismiss()) {
+      router.dismissAll();
+    }
+    router.replace(tab ? { pathname: "/home", params: { tab } } : "/home");
+  };
+
+  const handleCancel = async () => {
+    setConfirmCancel(false);
+    try {
+      await dispatch(cancelAppointment(id)).unwrap();
+      loadAppointment();
+    } catch {
+      // The status stays as it was; the user can try again
+    }
+  };
+
+  const openMaps = () => {
+    const address = appointment?.route?.organization?.address;
+    if (!address) return;
+    const query = encodeURIComponent(address);
+    Linking.openURL(
+      Platform.OS === "ios" ? `http://maps.apple.com/?q=${query}` : `geo:0,0?q=${query}`
+    );
+  };
+
+  if (!appointment) {
+    return (
+      <View style={[styles.screen, styles.stateContainer]}>
+        {loadFailed && !loadingAppointment ? (
+          <>
+            <MaterialCommunityIcons
+              name="cloud-off-outline"
+              size={56}
+              color={theme.colors.primary}
+              style={{ opacity: 0.5 }}
+            />
+            <Text variant="titleMedium" style={styles.cardTitle}>
+              No pudimos cargar tu agendamiento
+            </Text>
+            <Button mode="contained" onPress={loadAppointment}>
+              Reintentar
+            </Button>
+            <Button mode="text" onPress={() => goHome("appointments")}>
+              Ver mis agendamientos
+            </Button>
+          </>
+        ) : (
+          <Text variant="bodyMedium" style={styles.mutedText}>
+            Cargando agendamiento…
+          </Text>
+        )}
+      </View>
+    );
   }
 
-  const InfoSection = ({
-    title,
-    content,
-    icon,
-  }: {
-    title: string;
-    content: string;
-    icon: string;
-  }) => (
-    <View style={styles.infoSection}>
-      <View style={styles.infoHeader}>
-        <IconButton icon={icon} size={20} iconColor={theme.colors.primary} />
-        <Text
-          variant="titleSmall"
-          style={[styles.sectionTitle, { color: theme.colors.onSurface }]}
-        >
-          {title}
-        </Text>
-      </View>
-      <Text
-        variant="bodySmall"
-        style={[
-          styles.sectionContent,
-          { color: theme.colors.onSurfaceVariant },
-        ]}
-      >
-        {content}
-      </Text>
-    </View>
-  );
+  const { route, status } = appointment;
+  const statusColor = getStatusColor(status);
+  const isActive =
+    status === AppointmentStatus.PENDING || status === AppointmentStatus.CONFIRMED;
+  const visitDate = appointment.eventDate
+    ? formatBookingDay(new Date(appointment.eventDate))
+    : "";
+  const guideName = appointment.touristGuide?.name;
 
   return (
-    <CustomSafeAreaView>
-      <View style={styles.imageContainer}>
-        <Image
-          source={{ uri: appointment?.route?.mainImage?.publicUrl }}
-          style={styles.image}
-          resizeMode="cover"
-        />
-        <View style={styles.statusBadge}>
-          <Text style={[styles.statusBadgeText, { color: getStatusColor(appointment?.status) }]}>
-            {getStatusTranslation(appointment?.status)}
-          </Text>
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {justCreated && (
+          <View style={styles.success}>
+            <View style={[styles.successIcon, { backgroundColor: theme.colors.primary }]}>
+              <MaterialCommunityIcons name="check" size={40} color="#FFFFFF" />
+            </View>
+            <Text variant="headlineSmall" style={styles.successTitle}>
+              ¡Tu solicitud fue enviada!
+            </Text>
+            <Text variant="bodyMedium" style={[styles.mutedText, styles.centerText]}>
+              {route?.organization?.name ?? "La organización"} revisará tu visita y te
+              asignará un guía. Puedes seguir el estado en tus agendamientos.
+            </Text>
+          </View>
+        )}
+
+        {/* Summary */}
+        <View style={styles.card}>
+          <View style={styles.routeHeader}>
+            {route?.mainImage?.publicUrl ? (
+              <Image source={{ uri: route.mainImage.publicUrl }} style={styles.routeImage} />
+            ) : (
+              <View style={[styles.routeImage, styles.routeImagePlaceholder]}>
+                <MaterialCommunityIcons name="hiking" size={24} color={theme.colors.primary} />
+              </View>
+            )}
+            <View style={styles.flex}>
+              <Text variant="titleMedium" style={styles.cardTitle} numberOfLines={2}>
+                {route?.name}
+              </Text>
+              <Text variant="bodySmall" style={styles.mutedText} numberOfLines={1}>
+                {route?.organization?.name}
+              </Text>
+            </View>
+            <View style={[styles.statusPill, { backgroundColor: `${statusColor}1A` }]}>
+              <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+              <Text variant="labelMedium" style={{ color: statusColor }}>
+                {getStatusTranslation(status)}
+              </Text>
+            </View>
+          </View>
+
+          <DetailRow icon="calendar" label="Fecha" value={visitDate} />
+          <DetailRow
+            icon="clock-outline"
+            label="Horario"
+            value={`${formatTime(appointment.eventTimeInit)} – ${formatTime(appointment.eventTimeEnd)}`}
+          />
+          <DetailRow
+            icon="account-group-outline"
+            label="Visitantes"
+            value={`${appointment.groupSize} ${appointment.groupSize === 1 ? "persona" : "personas"}`}
+          />
+          <DetailRow
+            icon="account-tie-outline"
+            label="Guía"
+            value={guideName || "Por asignar"}
+            last
+          />
         </View>
-        <Surface
-          style={[
-            styles.imageOverlay,
-            { backgroundColor: theme.colors.surface },
-          ]}
-        >
-          <Text
-            variant="headlineMedium"
-            style={[styles.locationTitle, { color: theme.colors.onSurface }]}
-          >
-            {appointment?.route?.organization?.name}
-          </Text>
-          <Text
-            variant="titleMedium"
-            style={[styles.routeTitle, { color: theme.colors.primary }]}
-          >
-            {appointment?.route?.name}
-          </Text>
-        </Surface>
-      </View>
 
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <Card
-          style={[styles.card, { backgroundColor: theme.colors.surface }]}
-          elevation={1}
-        >
-          <Card.Content style={styles.cardContent}>
-            <InfoSection
-              title="Dirección"
-              content={appointment?.route?.organization?.address || ""}
-              icon="map-marker"
-            />
-            <Divider
-              style={[
-                styles.divider,
-                { backgroundColor: theme.colors.outlineVariant },
-              ]}
-            />
-            <InfoSection
-              title="Descripción"
-              content={appointment?.route?.description || ""}
-              icon="text-box"
-            />
-          </Card.Content>
-        </Card>
-
-        <Card
-          style={[styles.card, { backgroundColor: theme.colors.surface }]}
-          elevation={1}
-        >
-          <Card.Content style={styles.cardContent}>
-            <View style={styles.detailsGrid}>
-              <View style={styles.detailRow}>
-                <View style={styles.detailItem}>
-                  <IconButton
-                    icon="clock-outline"
-                    size={24}
-                    iconColor={theme.colors.primary}
-                    style={styles.detailIcon}
-                  />
-                  <View>
-                    <Text
-                      variant="bodySmall"
-                      style={[
-                        styles.detailLabel,
-                        { color: theme.colors.onSurfaceVariant },
-                      ]}
-                    >
-                      Duración
-                    </Text>
-                    <Text
-                      variant="bodyMedium"
-                      style={{ color: theme.colors.onSurface }}
-                    >
-                      {appointment?.route?.minutes} minutos
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.detailItem}>
-                  <IconButton
-                    icon="trending-up"
-                    size={24}
-                    iconColor={getDifficultyColor(appointment?.route?.hardness)}
-                    style={styles.detailIcon}
-                  />
-                  <View>
-                    <Text
-                      variant="bodySmall"
-                      style={[
-                        styles.detailLabel,
-                        { color: theme.colors.onSurfaceVariant },
-                      ]}
-                    >
-                      Dificultad
-                    </Text>
-                    <View
-                      style={[
-                        styles.difficultyChip,
-                        {
-                          backgroundColor: getDifficultyColor(
-                            appointment?.route?.hardness
-                          ),
-                        },
-                      ]}
-                    >
-                      <Text style={styles.difficultyText}>
-                        {getDifficultyTranslation(appointment?.route?.hardness)}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
+        {/* Meeting point */}
+        {!!route?.organization?.address && (
+          <View style={[styles.card, styles.cardSpacing]}>
+            <View style={styles.meetingRow}>
+              <MaterialCommunityIcons
+                name="map-marker-outline"
+                size={20}
+                color={theme.colors.primary}
+              />
+              <View style={styles.flex}>
+                <Text variant="titleSmall" style={styles.cardTitle}>
+                  Punto de encuentro
+                </Text>
+                <Text variant="bodyMedium" style={styles.mutedText}>
+                  {route.organization.address}
+                </Text>
               </View>
             </View>
-          </Card.Content>
-        </Card>
+            <Button
+              mode="text"
+              icon="directions"
+              onPress={openMaps}
+              style={styles.directionsButton}
+            >
+              Cómo llegar
+            </Button>
+          </View>
+        )}
 
-        <Card
-          style={[styles.card, { backgroundColor: theme.colors.surface }]}
-          elevation={1}
-        >
-          <Card.Content style={styles.cardContent}>
-            <View style={styles.detailsGrid}>
-              <View style={styles.detailItem}>
-                <IconButton
-                  icon="calendar"
-                  size={24}
-                  iconColor={theme.colors.primary}
-                  style={styles.detailIcon}
-                />
-                <View>
-                  <Text
-                    variant="bodySmall"
-                    style={[
-                      styles.detailLabel,
-                      { color: theme.colors.onSurfaceVariant },
-                    ]}
-                  >
-                    Fecha
-                  </Text>
-                  <Text
-                    variant="bodyMedium"
-                    style={{ color: theme.colors.onSurface }}
-                  >
-                    {formatDate(appointment?.eventDate)}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.detailItem}>
-                <IconButton
-                  icon="clock"
-                  size={24}
-                  iconColor={theme.colors.primary}
-                  style={styles.detailIcon}
-                />
-                <View>
-                  <Text
-                    variant="bodySmall"
-                    style={[
-                      styles.detailLabel,
-                      { color: theme.colors.onSurfaceVariant },
-                    ]}
-                  >
-                    Horario
-                  </Text>
-                  <Text
-                    variant="bodyMedium"
-                    style={{ color: theme.colors.onSurface }}
-                  >
-                    {formatTime(appointment?.eventTimeInit)} -{" "}
-                    {formatTime(appointment?.eventTimeEnd)}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.detailItem}>
-                <IconButton
-                  icon="account-group"
-                  size={24}
-                  iconColor={theme.colors.primary}
-                  style={styles.detailIcon}
-                />
-                <View>
-                  <Text
-                    variant="bodySmall"
-                    style={[
-                      styles.detailLabel,
-                      { color: theme.colors.onSurfaceVariant },
-                    ]}
-                  >
-                    Visitantes
-                  </Text>
-                  <Text
-                    variant="bodyMedium"
-                    style={{ color: theme.colors.onSurface }}
-                  >
-                    {appointment?.groupSize} personas
-                  </Text>
-                </View>
-              </View>
+        {/* What happens next */}
+        {isActive && (
+          <>
+            <Text variant="titleMedium" style={styles.sectionTitle}>
+              Qué sigue
+            </Text>
+            <View style={styles.card}>
+              <NextStep
+                title="Solicitud enviada"
+                description="Recibimos tu solicitud de visita."
+                done
+              />
+              <NextStep
+                title="Confirmación y guía"
+                description={
+                  status === AppointmentStatus.CONFIRMED
+                    ? `Visita confirmada${guideName ? ` con ${guideName}` : ""}.`
+                    : "La organización confirmará la visita y asignará un guía."
+                }
+                done={status === AppointmentStatus.CONFIRMED}
+              />
+              <NextStep
+                title="Día de la visita"
+                description="Llega al punto de encuentro unos minutos antes de la hora."
+                done={false}
+                last
+              />
             </View>
-          </Card.Content>
-        </Card>
-        <View style={styles.buttonContainer}>
+          </>
+        )}
+      </ScrollView>
+
+      <BottomActionBar>
+        {justCreated ? (
+          <>
+            <Button
+              mode="contained"
+              icon="calendar-multiple-check"
+              onPress={() => goHome("appointments")}
+              style={styles.ctaButton}
+              contentStyle={styles.ctaButtonContent}
+            >
+              Ver mis agendamientos
+            </Button>
+            <Button mode="text" onPress={() => goHome()}>
+              Explorar más lugares
+            </Button>
+          </>
+        ) : status === AppointmentStatus.PENDING ? (
+          <Button
+            mode="outlined"
+            icon="close-circle-outline"
+            onPress={() => setConfirmCancel(true)}
+            loading={cancelling}
+            disabled={cancelling}
+            textColor={theme.colors.error}
+            style={[styles.ctaButton, { borderColor: theme.colors.error }]}
+            contentStyle={styles.ctaButtonContent}
+          >
+            Cancelar agendamiento
+          </Button>
+        ) : (
           <Button
             mode="contained"
-            onPress={() => closeAppointment()}
-            style={styles.button}
+            icon="compass-outline"
+            onPress={() => goHome()}
+            style={styles.ctaButton}
+            contentStyle={styles.ctaButtonContent}
           >
-            Cerrar
+            Explorar más lugares
           </Button>
-        </View>
-      </ScrollView>
-    </CustomSafeAreaView>
+        )}
+      </BottomActionBar>
+
+      <Portal>
+        <Dialog visible={confirmCancel} onDismiss={() => setConfirmCancel(false)}>
+          <Dialog.Title>¿Cancelar este agendamiento?</Dialog.Title>
+          <Dialog.Content>
+            <Text variant="bodyMedium">
+              Se cancelará tu visita del {visitDate}. Podrás agendar otra cuando quieras.
+            </Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setConfirmCancel(false)}>Mantener</Button>
+            <Button textColor={theme.colors.error} onPress={handleCancel}>
+              Sí, cancelar
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  buttonContainer: {
-    marginHorizontal: 16,
-    marginVertical: 16,
-    alignItems: "center",
+  screen: {
+    flex: 1,
+    backgroundColor: COLORS.screen,
   },
-  button: {
-    width: "100%",
-  },
-  imageContainer: {
-    position: "relative",
-    height: height * 0.25,
-  },
-  image: {
-    height: "100%",
-    width: "100%",
-  },
-  statusBadge: {
-    position: "absolute",
-    top: 12,
-    right: 12,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-  },
-  statusBadgeText: {
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  imageOverlay: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    padding: 12,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    elevation: 4,
-  },
-  locationTitle: {
-    fontWeight: "bold",
-    marginBottom: 2,
-  },
-  routeTitle: {
-    fontWeight: "500",
+  flex: {
+    flex: 1,
   },
   content: {
-    padding: 8,
+    padding: 16,
+    paddingBottom: 32,
+  },
+  success: {
+    alignItems: "center",
     gap: 8,
+    paddingHorizontal: 8,
+    paddingTop: 8,
+    paddingBottom: 24,
+  },
+  successIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
+  },
+  successTitle: {
+    fontWeight: "bold",
+    color: COLORS.text,
+    textAlign: "center",
   },
   card: {
-    borderRadius: 12,
-    overflow: "hidden",
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: COLORS.card,
+    shadowColor: "#2E5C45",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 1,
   },
-  cardContent: {
-    padding: 8,
+  cardSpacing: {
+    marginTop: 16,
   },
-  infoSection: {
-    marginBottom: 4,
+  cardTitle: {
+    fontWeight: "bold",
+    color: COLORS.text,
   },
-  infoHeader: {
+  routeHeader: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 0,
+    gap: 12,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.divider,
   },
-  sectionTitle: {
-    fontWeight: "500",
+  routeImage: {
+    width: 56,
+    height: 56,
+    borderRadius: 12,
   },
-  sectionContent: {
-    marginLeft: 40,
-    lineHeight: 16,
+  routeImagePlaceholder: {
+    backgroundColor: COLORS.skeleton,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  divider: {
-    marginVertical: 4,
-    opacity: 0.5,
+  statusPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 16,
+    alignSelf: "flex-start",
   },
-  detailsGrid: {
-    gap: 8,
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   detailRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    width: "100%",
-  },
-  detailItem: {
-    flexDirection: "row",
     alignItems: "center",
-    flex: 1,
+    gap: 12,
+    paddingVertical: 12,
   },
-  detailIcon: {
-    margin: 0,
-    marginRight: 4,
+  detailDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.divider,
   },
   detailLabel: {
-    marginBottom: 0,
+    color: COLORS.muted,
   },
-  difficultyChip: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 12,
-    alignSelf: "flex-start",
-    marginTop: 2,
-  },
-  difficultyText: {
-    color: "white",
-    fontSize: 12,
+  detailValue: {
+    flex: 1,
+    textAlign: "right",
     fontWeight: "600",
+    color: COLORS.text,
   },
-  statusChip: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 12,
+  meetingRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+  },
+  directionsButton: {
     alignSelf: "flex-start",
-    marginTop: 2,
+    marginTop: 8,
+    marginLeft: 20,
   },
-  statusText: {
-    color: "white",
-    fontSize: 12,
-    fontWeight: "600",
+  sectionTitle: {
+    fontWeight: "bold",
+    color: COLORS.text,
+    marginTop: 24,
+    marginBottom: 8,
+  },
+  timelineItem: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  timelineMarker: {
+    alignItems: "center",
+  },
+  timelineDot: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  timelineLine: {
+    flex: 1,
+    width: 2,
+    marginVertical: 4,
+    backgroundColor: COLORS.divider,
+  },
+  timelineContent: {
+    paddingBottom: 16,
+  },
+  ctaButton: {
+    borderRadius: 12,
+  },
+  ctaButtonContent: {
+    height: 48,
+  },
+  mutedText: {
+    color: COLORS.muted,
+  },
+  centerText: {
+    textAlign: "center",
+  },
+  stateContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    padding: 24,
   },
 });

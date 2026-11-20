@@ -67,11 +67,11 @@ function AppContent() {
       />
 
       {/*Explorer */}
-      <Stack.Screen name="home/explorer/appointment/appointmentCreate" options={{ title: "Agendamiento" }} />
-      <Stack.Screen name="home/explorer/appointment/appointmentDetail" options={{ title: "Detalle Agendamiento" }} />
+      <Stack.Screen name="home/explorer/appointment/appointmentCreate" options={{ title: "Agendar visita" }} />
+      <Stack.Screen name="home/explorer/appointment/appointmentDetail" options={{ title: "Tu agendamiento" }} />
       {/* Full-bleed image with its own floating back button */}
       <Stack.Screen name="home/explorer/route/routeList" options={{ headerShown: false }} />
-      <Stack.Screen name="home/explorer/route/routeDetail" options={{ title: "Ruta" }} />
+      <Stack.Screen name="home/explorer/route/routeDetail" options={{ headerShown: false }} />
 
       {/*Guide */}
       <Stack.Screen name="home/guides/assignmentList" options={{ title: "Asignaciones" }} />
