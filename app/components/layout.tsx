@@ -33,6 +33,13 @@ const Layout: React.FC<Props> = ({ children, isHeaderAvailable = true, safeAreaE
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [active, setActive] = useState("home");
   const sessionData = useSelector(sessionDataSelector);
+  const roles = sessionData?.roles ?? [];
+  const isSystemAdmin = roles.includes(RoleType.ADMIN_SYSTEM);
+  // System admins keep the organization tools they already had
+  const isOrganizationAdmin = roles.includes(RoleType.ADMIN_COMPANY) || isSystemAdmin;
+  const isGuide = roles.includes(RoleType.TOURIST_GUIDE);
+  // Tourists and guests reach everything from the bottom tabs, so they get no menu
+  const hasMenu = isOrganizationAdmin || isGuide;
 
   // Close drawer when clicking outside
   const handleOutsidePress = () => {
@@ -62,10 +69,13 @@ const Layout: React.FC<Props> = ({ children, isHeaderAvailable = true, safeAreaE
               statusBarHeight={Platform.OS === "ios" ? 0 : undefined}
               style={styles.header}
             >
-              <Appbar.Action
-                icon="menu"
-                onPress={() => setIsDrawerOpen(!isDrawerOpen)}
-              />
+              {hasMenu && (
+                <Appbar.Action
+                  icon="menu"
+                  accessibilityLabel="Menú"
+                  onPress={() => setIsDrawerOpen(!isDrawerOpen)}
+                />
+              )}
               <Appbar.Content
                 title="llamaGoExplore"
                 titleStyle={[styles.headerTitle, { color: theme.colors.primary }]}
@@ -86,12 +96,9 @@ const Layout: React.FC<Props> = ({ children, isHeaderAvailable = true, safeAreaE
           {isDrawerOpen && <View style={styles.overlay} />}
 
           {/* Drawer Menu (Visible when open) */}
-          {isDrawerOpen && (
+          {hasMenu && isDrawerOpen && (
             <View style={styles.drawerContainer}>
-
-
-
-              {sessionData?.roles.includes(RoleType.ADMIN_SYSTEM) && (<>
+              {isSystemAdmin && (
                 <Drawer.Section title="Administrador">
                   <Drawer.Item
                     label="Usuarios"
@@ -114,6 +121,8 @@ const Layout: React.FC<Props> = ({ children, isHeaderAvailable = true, safeAreaE
                     }}
                   />
                 </Drawer.Section>
+              )}
+              {isOrganizationAdmin && (
                 <Drawer.Section title="Gestión de organización">
                   <Drawer.Item
                     label="Organización"
@@ -157,9 +166,8 @@ const Layout: React.FC<Props> = ({ children, isHeaderAvailable = true, safeAreaE
                     }}
                   />
                 </Drawer.Section>
-              </>
               )}
-              {sessionData?.roles.includes(RoleType.TOURIST_GUIDE) && (<>
+              {isGuide && (
                 <Drawer.Section title="Guía">
                   <Drawer.Item
                     label="Asignaciones"
@@ -173,36 +181,15 @@ const Layout: React.FC<Props> = ({ children, isHeaderAvailable = true, safeAreaE
                     }}
                   />
                 </Drawer.Section>
-              </>
               )}
-              {sessionData ? (
-                <Drawer.Item
-                  label="Cerrar sesión"
-                  icon="logout"
-                  onPress={() => {
-                    setIsDrawerOpen(false);
-                    dispatch(fetchLogout());
-                  }}
-                />
-              ) : (<>
-                <Drawer.Item
-                  label="Iniciar sesión"
-                  icon="login"
-                  onPress={() => {
-                    setIsDrawerOpen(false);
-                    router.push("/login");
-                  }}
-                />
-                <Drawer.Item
-                  label="Crear cuenta"
-                  icon="account-plus"
-                  onPress={() => {
-                    setIsDrawerOpen(false);
-                    router.push("/signup");
-                  }}
-                />
-              </>
-              )}
+              <Drawer.Item
+                label="Cerrar sesión"
+                icon="logout"
+                onPress={() => {
+                  setIsDrawerOpen(false);
+                  dispatch(fetchLogout());
+                }}
+              />
             </View>
           )}
         </View>
