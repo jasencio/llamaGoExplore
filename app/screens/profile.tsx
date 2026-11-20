@@ -47,12 +47,13 @@ import {
   loadingAvatarSelector,
 } from "@/selectors/profileSelector";
 import { appointmentsSelector } from "@/selectors/explorerSelector";
-import { RoleType } from "@/types/Session";
+import { ROLE_LABELS } from "@/constants/roles";
 import { TAB_INDICES } from "@/constants/tabs";
 import { isUpcomingVisit } from "@/utils/bookingUtils";
 import { AppointmentStatus } from "@/types/Appointment";
 import { authFormStyles } from "@/components/AuthLayout";
 import BottomSheet from "@/components/BottomSheet";
+import ConfirmDialog from "@/components/ConfirmDialog";
 
 const COLORS = {
   screen: "#F8F6F0",
@@ -60,13 +61,6 @@ const COLORS = {
   text: "#1C1B1F",
   muted: "#6B6B6B",
   divider: "#F0EDE6",
-};
-
-const ROLE_LABELS: Record<RoleType, string> = {
-  [RoleType.TOURIST]: "Turista",
-  [RoleType.TOURIST_GUIDE]: "Guía",
-  [RoleType.ADMIN_COMPANY]: "Admin. de organización",
-  [RoleType.ADMIN_SYSTEM]: "Administrador",
 };
 
 type EditableField = "name" | "email" | "phone";
@@ -537,6 +531,20 @@ export default function Profile({ currentTab, onOpenVisits }: ProfileProps) {
         </SectionCard>
       </ScrollView>
 
+      <ConfirmDialog
+        visible={confirmLogout}
+        icon="logout"
+        title="¿Cerrar sesión?"
+        message="Podrás seguir explorando lugares. Para agendar tendrás que volver a iniciar sesión."
+        confirmLabel="Salir"
+        destructive
+        onConfirm={() => {
+          setConfirmLogout(false);
+          dispatch(fetchLogout());
+        }}
+        onCancel={() => setConfirmLogout(false)}
+      />
+
       {/* Edit one personal data field, or the password */}
       <BottomSheet visible={sheetOpen} onDismiss={closeSheet} dismissable={!isSaving}>
         <View style={styles.sheetHeader}>
@@ -699,28 +707,6 @@ export default function Profile({ currentTab, onOpenVisits }: ProfileProps) {
           </Dialog.Content>
           <Dialog.Actions>
             <Button onPress={() => setShowPhotoOptions(false)}>Cancelar</Button>
-          </Dialog.Actions>
-        </Dialog>
-
-        {/* Logout confirmation */}
-        <Dialog visible={confirmLogout} onDismiss={() => setConfirmLogout(false)}>
-          <Dialog.Title>¿Cerrar sesión?</Dialog.Title>
-          <Dialog.Content>
-            <Text variant="bodyMedium">
-              Podrás seguir explorando lugares. Para agendar tendrás que volver a iniciar sesión.
-            </Text>
-          </Dialog.Content>
-          <Dialog.Actions>
-            <Button onPress={() => setConfirmLogout(false)}>Cancelar</Button>
-            <Button
-              textColor={theme.colors.error}
-              onPress={() => {
-                setConfirmLogout(false);
-                dispatch(fetchLogout());
-              }}
-            >
-              Cerrar sesión
-            </Button>
           </Dialog.Actions>
         </Dialog>
 

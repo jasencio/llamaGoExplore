@@ -1,4 +1,5 @@
 import BottomActionBar from "@/components/BottomActionBar";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import VisitStatusBanner from "@/components/VisitStatusBanner";
 import {
   appointmentSelector,
@@ -18,7 +19,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Image, Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
-import { Button, Dialog, Portal, Text, useTheme } from "react-native-paper";
+import { Button, Text, useTheme } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
 
 const COLORS = {
@@ -373,22 +374,17 @@ export default function AppointmentDetail() {
         )}
       </BottomActionBar>
 
-      <Portal>
-        <Dialog visible={confirmCancel} onDismiss={() => setConfirmCancel(false)}>
-          <Dialog.Title>¿Cancelar este agendamiento?</Dialog.Title>
-          <Dialog.Content>
-            <Text variant="bodyMedium">
-              Se cancelará tu visita del {visitDate}. Podrás agendar otra cuando quieras.
-            </Text>
-          </Dialog.Content>
-          <Dialog.Actions>
-            <Button onPress={() => setConfirmCancel(false)}>Mantener</Button>
-            <Button textColor={theme.colors.error} onPress={handleCancel}>
-              Sí, cancelar
-            </Button>
-          </Dialog.Actions>
-        </Dialog>
-      </Portal>
+      <ConfirmDialog
+        visible={confirmCancel}
+        icon="calendar-remove-outline"
+        title="¿Cancelar esta visita?"
+        message={`Se cancelará tu visita del ${visitDate}. Podrás agendar otra cuando quieras.`}
+        cancelLabel="Mantener"
+        confirmLabel="Cancelar"
+        destructive
+        onConfirm={handleCancel}
+        onCancel={() => setConfirmCancel(false)}
+      />
     </View>
   );
 }
