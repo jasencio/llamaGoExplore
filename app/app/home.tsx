@@ -2,20 +2,26 @@ import Layout from "@/components/layout";
 import Appoinments from "@/screens/appointments";
 import Locations from "@/screens/locations";
 import Profile from "@/screens/profile";
-import React from "react";
-import { BottomNavigation, useTheme } from "react-native-paper";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import React, { useMemo } from "react";
+import { StyleSheet, View } from "react-native";
 import { TAB_INDICES } from "@/constants/tabs";
 import LoadingOverlay from "@/components/LoadingOverlay";
-import { useSelector } from "react-redux";
+import HomeTabBar, { HomeTab } from "@/components/HomeTabBar";
+import SignInPrompt from "@/components/SignInPrompt";
+import { useDispatch, useSelector } from "react-redux";
 import { loadingSelector, sessionDataSelector } from "@/selectors/sessionSelector";
-import { useLocalSearchParams } from "expo-router";
+import { appointmentsSelector } from "@/selectors/explorerSelector";
+import { getAppointments } from "@/slices/explorerSlice";
+import { AppDispatch } from "@/store";
+import { AppointmentStatus } from "@/types/Appointment";
+import { toDateKey } from "@/utils/bookingUtils";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 
 const HomePage = () => {
+  const dispatch = useDispatch<AppDispatch>();
   const isLoading = useSelector(loadingSelector);
   const sessionData = useSelector(sessionDataSelector);
-  const insets = useSafeAreaInsets();
-  const theme = useTheme();
+  const appointments = useSelector(appointmentsSelector);
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   const [index, setIndex] = React.useState<number>(TAB_INDICES.LOCATIONS);
 
@@ -25,76 +31,112 @@ const HomePage = () => {
       setIndex(TAB_INDICES.APPOINTMENTS);
     }
   }, [tab]);
-  const [routes] = React.useState([
+
+  // Keep the upcoming visits badge fresh; the appointments tab loads them itself
+  useFocusEffect(
+    React.useCallback(() => {
+      if (sessionData && index !== TAB_INDICES.APPOINTMENTS) {
+        dispatch(getAppointments());
+      }
+    }, [sessionData, index, dispatch])
+  );
+
+  const upcomingVisits = useMemo(() => {
+    if (!sessionData) return 0;
+    const today = toDateKey(new Date());
+    return (appointments ?? []).filter(
+      (appointment) =>
+        (appointment.status === AppointmentStatus.PENDING ||
+          appointment.status === AppointmentStatus.CONFIRMED) &&
+        toDateKey(new Date(appointment.eventDate)) >= today
+    ).length;
+  }, [appointments, sessionData]);
+
+  // Same order for guests and users so TAB_INDICES apply to both
+  const tabs: HomeTab[] = [
     {
-      key: "appoinments",
-      focusedIcon: "calendar",
-      unfocusedIcon: "calendar-outline",
-      title: undefined,
+      key: "appointments",
+      label: "Mis visitas",
+      icon: "calendar-blank-outline",
+      focusedIcon: "calendar-check",
+      badge: upcomingVisits,
     },
     {
       key: "locations",
+      label: "Explorar",
+      icon: "compass-outline",
       focusedIcon: "compass",
-      unfocusedIcon: "compass-outline",
-      title: undefined
+      primary: true,
     },
-    {
-      key: "profile",
-      focusedIcon: "account",
-      unfocusedIcon: "account-outline",
-      title: undefined,
-    },
-  ]);
+    sessionData
+      ? {
+          key: "profile",
+          label: "Perfil",
+          icon: "account-outline",
+          focusedIcon: "account",
+        }
+      : {
+          key: "profile",
+          label: "Ingresar",
+          icon: "login",
+          focusedIcon: "login",
+        },
+  ];
 
-  const renderScene = BottomNavigation.SceneMap({
-    appoinments: () => <Appoinments currentTab={index} />,
-    locations: () => <Locations currentTab={index} />,
-    profile: () => <Profile currentTab={index} />,
-  });
+  const goExplore = () => setIndex(TAB_INDICES.LOCATIONS);
 
-  // Guests can only browse the places available to book
-  if (!sessionData) {
-    return (
-      <Layout safeAreaEdges={['top', 'left', 'right', 'bottom']}>
-        <LoadingOverlay visible={isLoading} message="Espere..." />
-        <Locations currentTab={TAB_INDICES.LOCATIONS} />
-      </Layout>
+  const renderScene = () => {
+    if (index === TAB_INDICES.LOCATIONS) {
+      return <Locations currentTab={index} />;
+    }
+    // Guests only see an invitation to sign in in the user tabs
+    if (!sessionData) {
+      return index === TAB_INDICES.APPOINTMENTS ? (
+        <SignInPrompt
+          icon="calendar-heart"
+          title="Tus visitas, en un solo lugar"
+          message="Inicia sesión para agendar rutas guiadas y seguir el estado de tus visitas."
+          benefits={[
+            "Reserva en pocos pasos",
+            "Un guía profesional asignado a tu grupo",
+            "Sigue y cancela tus visitas desde la app",
+          ]}
+          onExplore={goExplore}
+        />
+      ) : (
+        <SignInPrompt
+          icon="account-circle-outline"
+          title="Únete a llamaGoExplore"
+          message="Crea tu cuenta para reservar visitas guiadas a los mejores senderos."
+          benefits={[
+            "Agenda visitas en los lugares que te gustan",
+            "Elige día, horario y tamaño de tu grupo",
+            "Consulta la confirmación y el guía de cada visita",
+          ]}
+          onExplore={goExplore}
+        />
+      );
+    }
+    return index === TAB_INDICES.APPOINTMENTS ? (
+      <Appoinments currentTab={index} onExplore={goExplore} />
+    ) : (
+      <Profile currentTab={index} />
     );
-  }
+  };
 
   return (
-    <Layout safeAreaEdges={['top', 'left', 'right']}>
+    <Layout safeAreaEdges={["top", "left", "right"]}>
       <LoadingOverlay visible={isLoading} message="Espere..." />
-      <BottomNavigation
-
-        navigationState={{ index, routes }}
-        onIndexChange={setIndex}
-        renderScene={renderScene}
-        barStyle={{
-          backgroundColor: '#FFFFFF',
-          elevation: 8,
-          borderTopWidth: 1,
-          borderTopColor: '#E0E0E0',
-          outlineColor: '#E0E0E0',
-        }}
-        activeColor={theme.colors.primary}
-        inactiveColor="#9E9E9E"
-        labeled={false}
-        compact={true}
-        safeAreaInsets={{ bottom: insets.bottom }}
-        theme={{ colors: { secondaryContainer: "transparent" } }}
-        style={{
-          shadowColor: "#000",
-          shadowOffset: {
-            width: 0,
-            height: -2,
-          },
-          shadowOpacity: 0.1,
-          shadowRadius: 3,
-        }}
-      />
+      <View style={styles.scene}>{renderScene()}</View>
+      <HomeTabBar tabs={tabs} index={index} onIndexChange={setIndex} />
     </Layout>
   );
 };
+
+const styles = StyleSheet.create({
+  scene: {
+    flex: 1,
+  },
+});
 
 export default HomePage;

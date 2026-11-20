@@ -8,7 +8,9 @@ import {
   Text,
   useTheme,
   Surface,
+  Button,
 } from "react-native-paper";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useDispatch, useSelector } from "react-redux";
 import { cancelAppointment, getAppointments } from "@/slices/explorerSlice";
@@ -27,6 +29,8 @@ import LoadingOverlay from "@/components/LoadingOverlay";
 
 interface AppointmentsProps {
   currentTab: number;
+  // Opens the places list so the user can book a visit
+  onExplore?: () => void;
 }
 
 const getStatusColor = (status: AppointmentStatus) => {
@@ -122,7 +126,8 @@ const AppointmentCard = ({ appointment }: { appointment: Appointment }) => {
   );
 };
 
-const Appoinments = ({ currentTab }: AppointmentsProps) => {
+const Appoinments = ({ currentTab, onExplore }: AppointmentsProps) => {
+  const theme = useTheme();
   const dispatch = useDispatch<AppDispatch>();
   const appointments = useSelector(appointmentsSelector);
   const loading = useSelector(loadingAppointmentsSelector);
@@ -165,12 +170,48 @@ const Appoinments = ({ currentTab }: AppointmentsProps) => {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Text variant="titleMedium" style={styles.title}>
-          Agendamientos
-        </Text>
-        {appointments?.map((appointment) => (
-          <AppointmentCard key={appointment.id} appointment={appointment} />
-        ))}
+        <View style={styles.header}>
+          <Text variant="titleMedium" style={styles.headerTitle}>
+            Mis visitas
+          </Text>
+          {!!appointments?.length && onExplore && (
+            <Button mode="text" compact icon="plus" onPress={onExplore}>
+              Agendar otra
+            </Button>
+          )}
+        </View>
+        {appointments?.length ? (
+          appointments.map((appointment) => (
+            <AppointmentCard key={appointment.id} appointment={appointment} />
+          ))
+        ) : (
+          <View style={styles.emptyState}>
+            <View style={styles.emptyIcon}>
+              <MaterialCommunityIcons
+                name="calendar-heart"
+                size={40}
+                color={theme.colors.primary}
+              />
+            </View>
+            <Text variant="titleMedium" style={styles.emptyTitle}>
+              Aún no tienes visitas agendadas
+            </Text>
+            <Text variant="bodyMedium" style={styles.emptyMessage}>
+              Explora los lugares disponibles y reserva tu primera ruta guiada.
+            </Text>
+            {onExplore && (
+              <Button
+                mode="contained"
+                icon="compass-outline"
+                onPress={onExplore}
+                style={styles.emptyButton}
+                contentStyle={styles.emptyButtonContent}
+              >
+                Explorar lugares
+              </Button>
+            )}
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -184,10 +225,46 @@ const styles = StyleSheet.create({
   contentContainer: {
     paddingBottom: 16,
   },
-  title: {
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginHorizontal: 16,
     marginTop: 8,
     marginBottom: 16,
+  },
+  headerTitle: {
+    fontWeight: "bold",
+  },
+  emptyState: {
+    alignItems: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 48,
+    gap: 8,
+  },
+  emptyIcon: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
+    backgroundColor: "rgba(46, 92, 69, 0.08)",
+  },
+  emptyTitle: {
+    fontWeight: "bold",
+    textAlign: "center",
+  },
+  emptyMessage: {
+    color: "#6B6B6B",
+    textAlign: "center",
+  },
+  emptyButton: {
+    marginTop: 16,
+    borderRadius: 12,
+  },
+  emptyButtonContent: {
+    height: 48,
   },
   card: {
     marginHorizontal: 16,
