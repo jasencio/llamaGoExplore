@@ -1,5 +1,5 @@
-import React from "react";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { Animated, Easing, Platform, Pressable, StyleSheet, View } from "react-native";
 import { Text, useTheme } from "react-native-paper";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -25,16 +25,102 @@ interface HomeTabBarProps {
 }
 
 const INACTIVE_COLOR = "#6B6B6B";
+const INDICATOR_COLOR = "rgba(46, 92, 69, 0.12)";
+const ANIMATION_DURATION = 200;
 
-// Bottom tab bar of the home. Labels are always visible (iOS guidelines), the active
-// tab shows a pill indicator on Android (Material 3) and a tint change with a light
-// haptic on iOS, and the primary tab is a filled circle that stands out.
-const HomeTabBar = ({ tabs, index, onIndexChange }: HomeTabBarProps) => {
+const TabItem = ({
+  tab,
+  focused,
+  onPress,
+}: {
+  tab: HomeTab;
+  focused: boolean;
+  onPress: () => void;
+}) => {
   const theme = useTheme();
+  const focus = useRef(new Animated.Value(focused ? 1 : 0)).current;
+
+  // The pill indicator grows from the center and fades in when the tab is selected
+  useEffect(() => {
+    Animated.timing(focus, {
+      toValue: focused ? 1 : 0,
+      duration: ANIMATION_DURATION,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [focused, focus]);
+
+  const color = focused ? theme.colors.primary : INACTIVE_COLOR;
+  const iconName = focused ? tab.focusedIcon : tab.icon;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: focused }}
+      accessibilityLabel={tab.badge ? `${tab.label}, ${tab.badge} pendientes` : tab.label}
+      style={styles.tab}
+    >
+      {({ pressed }) => (
+        <>
+          {tab.primary ? (
+            // Ring around the circle when selected; no opacity on the shadowed
+            // circle, since Android draws a square shadow behind translucent views
+            <View
+              style={[
+                styles.primaryRing,
+                { borderColor: focused ? INDICATOR_COLOR : "transparent" },
+              ]}
+            >
+              <View
+                style={[
+                  styles.primaryIcon,
+                  { backgroundColor: theme.colors.primary },
+                  pressed && styles.pressedScale,
+                ]}
+              >
+                <MaterialCommunityIcons name={iconName} size={26} color="#FFFFFF" />
+              </View>
+            </View>
+          ) : (
+            <View style={[styles.iconContainer, pressed && styles.pressedScale]}>
+              <Animated.View
+                style={[
+                  styles.indicator,
+                  { opacity: focus, transform: [{ scaleX: focus }] },
+                ]}
+              />
+              {/* Rounded press feedback in the indicator's shape */}
+              {pressed && !focused && <View style={[styles.indicator, styles.pressedIndicator]} />}
+              <MaterialCommunityIcons name={iconName} size={24} color={color} />
+              {!!tab.badge && (
+                <View style={[styles.badge, { backgroundColor: theme.colors.secondary }]}>
+                  <Text style={styles.badgeText}>{tab.badge > 9 ? "9+" : tab.badge}</Text>
+                </View>
+              )}
+            </View>
+          )}
+          <Text
+            variant="labelSmall"
+            style={[styles.label, { color }, focused && styles.labelFocused]}
+            numberOfLines={1}
+          >
+            {tab.label}
+          </Text>
+        </>
+      )}
+    </Pressable>
+  );
+};
+
+// Bottom tab bar of the home. Labels are always visible, the selected tab shows an
+// animated pill behind a filled icon with a bold label, and the primary tab is a
+// filled circle that stands out. iOS adds a light haptic on selection.
+const HomeTabBar = ({ tabs, index, onIndexChange }: HomeTabBarProps) => {
   const insets = useSafeAreaInsets();
 
   const handlePress = (tabIndex: number) => {
-    if (Platform.OS === "ios") {
+    if (Platform.OS === "ios" && tabIndex !== index) {
       Haptics.selectionAsync().catch(() => undefined);
     }
     onIndexChange(tabIndex);
@@ -45,67 +131,14 @@ const HomeTabBar = ({ tabs, index, onIndexChange }: HomeTabBarProps) => {
       style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}
       accessibilityRole="tablist"
     >
-      {tabs.map((tab, tabIndex) => {
-        const focused = tabIndex === index;
-        const color = focused ? theme.colors.primary : INACTIVE_COLOR;
-        const iconName = focused ? tab.focusedIcon : tab.icon;
-
-        return (
-          <Pressable
-            key={tab.key}
-            onPress={() => handlePress(tabIndex)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: focused }}
-            accessibilityLabel={
-              tab.badge ? `${tab.label}, ${tab.badge} pendientes` : tab.label
-            }
-            android_ripple={{ color: "rgba(46, 92, 69, 0.12)", borderless: true, radius: 40 }}
-            style={({ pressed }) => [
-              styles.tab,
-              pressed && Platform.OS === "ios" && styles.pressed,
-            ]}
-          >
-            {tab.primary ? (
-              <View
-                style={[
-                  styles.primaryIcon,
-                  { backgroundColor: theme.colors.primary },
-                  !focused && styles.primaryIconIdle,
-                ]}
-              >
-                <MaterialCommunityIcons name={iconName} size={26} color="#FFFFFF" />
-              </View>
-            ) : (
-              <View
-                style={[
-                  styles.iconContainer,
-                  // Material 3 active indicator on Android
-                  focused &&
-                    Platform.OS === "android" && {
-                      backgroundColor: "rgba(46, 92, 69, 0.12)",
-                    },
-                ]}
-              >
-                <MaterialCommunityIcons name={iconName} size={24} color={color} />
-                {!!tab.badge && (
-                  <View style={[styles.badge, { backgroundColor: theme.colors.secondary }]}>
-                    <Text style={styles.badgeText}>
-                      {tab.badge > 9 ? "9+" : tab.badge}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            )}
-            <Text
-              variant="labelSmall"
-              style={[styles.label, { color }, focused && styles.labelFocused]}
-              numberOfLines={1}
-            >
-              {tab.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+      {tabs.map((tab, tabIndex) => (
+        <TabItem
+          key={tab.key}
+          tab={tab}
+          focused={tabIndex === index}
+          onPress={() => handlePress(tabIndex)}
+        />
+      ))}
     </View>
   );
 };
@@ -131,30 +164,43 @@ const styles = StyleSheet.create({
     gap: 4,
     minHeight: 48,
   },
-  pressed: {
-    opacity: 0.6,
-  },
   iconContainer: {
     width: 64,
     height: 32,
-    borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
   },
+  indicator: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: 64,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: INDICATOR_COLOR,
+  },
+  pressedIndicator: {
+    backgroundColor: "rgba(46, 92, 69, 0.06)",
+  },
+  pressedScale: {
+    transform: [{ scale: 0.92 }],
+  },
+  primaryRing: {
+    padding: 3,
+    borderRadius: 32,
+    borderWidth: 3,
+  },
   primaryIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#2E5C45",
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.25,
     shadowRadius: 8,
     elevation: 4,
-  },
-  primaryIconIdle: {
-    opacity: 0.85,
   },
   badge: {
     position: "absolute",
