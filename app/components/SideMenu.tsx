@@ -165,6 +165,12 @@ const SideMenu = ({ visible, onClose }: SideMenuProps) => {
     router.push(item.href);
   };
 
+  // Back to the home, on the profile tab
+  const openProfile = () => {
+    onClose();
+    router.navigate({ pathname: "/home", params: { tab: "profile", at: String(Date.now()) } });
+  };
+
   const logout = () => {
     setConfirmingLogout(false);
     onClose();
@@ -206,34 +212,47 @@ const SideMenu = ({ visible, onClose }: SideMenuProps) => {
         ]}
         accessibilityViewIsModal
       >
-        {/* User */}
+        {/* User: opens the profile */}
         <View style={styles.userHeader}>
-          {avatarUrl ? (
-            <Image source={{ uri: avatarUrl }} style={styles.avatar} />
-          ) : (
-            <View style={[styles.avatar, { backgroundColor: theme.colors.primary }]}>
-              <Text variant="titleMedium" style={styles.initials}>
-                {getInitials(name) || "?"}
+          <Pressable
+            onPress={openProfile}
+            accessibilityRole="button"
+            accessibilityLabel={`${name}, ver mi perfil`}
+            style={({ pressed }) => [styles.userLink, pressed && styles.pressed]}
+          >
+            {avatarUrl ? (
+              <Image source={{ uri: avatarUrl }} style={styles.avatar} />
+            ) : (
+              <View style={[styles.avatar, { backgroundColor: theme.colors.primary }]}>
+                <Text variant="titleMedium" style={styles.initials}>
+                  {getInitials(name) || "?"}
+                </Text>
+              </View>
+            )}
+            <View style={styles.flex}>
+              <Text variant="titleMedium" style={styles.userName} numberOfLines={1}>
+                {name}
               </Text>
+              <Text variant="bodySmall" style={styles.mutedText} numberOfLines={1}>
+                {email}
+              </Text>
+              <View style={styles.roles}>
+                {roles.map((role) => (
+                  <View key={role} style={styles.roleChip}>
+                    <Text variant="labelSmall" style={{ color: theme.colors.primary }}>
+                      {ROLE_LABELS[role] ?? role}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+              <View style={styles.profileHint}>
+                <Text variant="labelMedium" style={{ color: theme.colors.primary }}>
+                  Ver mi perfil
+                </Text>
+                <MaterialCommunityIcons name="chevron-right" size={16} color={theme.colors.primary} />
+              </View>
             </View>
-          )}
-          <View style={styles.flex}>
-            <Text variant="titleMedium" style={styles.userName} numberOfLines={1}>
-              {name}
-            </Text>
-            <Text variant="bodySmall" style={styles.mutedText} numberOfLines={1}>
-              {email}
-            </Text>
-            <View style={styles.roles}>
-              {roles.map((role) => (
-                <View key={role} style={styles.roleChip}>
-                  <Text variant="labelSmall" style={{ color: theme.colors.primary }}>
-                    {ROLE_LABELS[role] ?? role}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </View>
+          </Pressable>
           <Pressable
             onPress={onClose}
             hitSlop={8}
@@ -345,6 +364,17 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 16,
     elevation: 16,
+  },
+  userLink: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+  },
+  profileHint: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 8,
   },
   userHeader: {
     flexDirection: "row",

@@ -21,15 +21,18 @@ const HomePage = () => {
   const isLoading = useSelector(loadingSelector);
   const sessionData = useSelector(sessionDataSelector);
   const appointments = useSelector(appointmentsSelector);
-  const { tab } = useLocalSearchParams<{ tab?: string }>();
+  // "at" changes on every request, so asking for the same tab again still switches to it
+  const { tab, at } = useLocalSearchParams<{ tab?: string; at?: string }>();
   const [index, setIndex] = React.useState<number>(TAB_INDICES.LOCATIONS);
 
-  // Other screens can open the home on a tab, e.g. after booking a visit
+  // Other screens can open the home on a tab, e.g. after booking a visit or from the side menu
   React.useEffect(() => {
     if (tab === "appointments") {
       setIndex(TAB_INDICES.APPOINTMENTS);
+    } else if (tab === "profile") {
+      setIndex(TAB_INDICES.PROFILE);
     }
-  }, [tab]);
+  }, [tab, at]);
 
   // Keep the upcoming visits badge fresh; the appointments tab loads them itself
   useFocusEffect(
