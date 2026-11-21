@@ -95,6 +95,7 @@ function AppContent() {
       <Stack.Screen name="home/admin_organization/guideList" options={{ title: "Guías" }} />
       <Stack.Screen name="home/admin_organization/guideDetail" options={{ title: "Guía" }} />
       <Stack.Screen name="home/admin_organization/appoinmentList" options={{ title: "Agendamientos" }} />
+      <Stack.Screen name="home/admin_organization/appointmentDetail" options={{ title: "Agendamiento" }} />
       <Stack.Screen name="home/admin_organization/routeCreate" options={{ title: "Nueva ruta" }} />
       <Stack.Screen name="home/admin_organization/routeEdit" options={{ title: "Editar ruta" }} />
       <Stack.Screen name="home/admin_organization/routeDetail" options={{ title: "Ruta" }} />

@@ -3,27 +3,26 @@ import axiosInstance from "@/utils/axiosInstance";
 import { Appointment } from "@/types/Appointment";
 
 interface AdminCompanyAppointmentsState {
-  appointments: Appointment[];
+  // undefined until the first load, so the list can tell loading from empty
+  appointments?: Appointment[];
   loadingAppointments: boolean;
   errorAppointments: string | null;
   currentAppointment: Appointment | null;
   loadingCurrentAppointment: boolean;
   errorCurrentAppointment: string | null;
   assigningGuide: boolean;
-  errorAssigningGuide: string | null;
-  successAssigningGuide: boolean;
+  cancellingAppointment: boolean;
 }
 
 const initialState: AdminCompanyAppointmentsState = {
-  appointments: [],
+  appointments: undefined,
   loadingAppointments: false,
   errorAppointments: null,
   currentAppointment: null,
   loadingCurrentAppointment: false,
   errorCurrentAppointment: null,
   assigningGuide: false,
-  errorAssigningGuide: null,
-  successAssigningGuide: false,
+  cancellingAppointment: false,
 };
 
 export const getAppointments = createAsyncThunk(
@@ -34,7 +33,7 @@ export const getAppointments = createAsyncThunk(
         "admin-company/appointments"
       );
       return response?.data;
-    } catch (error: any) {
+    } catch {
       return thunkAPI.rejectWithValue("Error al obtener las citas");
     }
   }
@@ -48,12 +47,13 @@ export const getAppointment = createAsyncThunk(
         `admin-company/appointments/${id}`
       );
       return response?.data;
-    } catch (error: any) {
+    } catch {
       return thunkAPI.rejectWithValue("Error al obtener la cita");
     }
   }
 );
 
+// Assigning a guide also confirms a pending appointment
 export const assignGuideToAppointment = createAsyncThunk(
   "adminCompanyAppointments/assignGuide",
   async ({ appointmentId, guideId }: { appointmentId: string; guideId: string }, thunkAPI) => {
@@ -61,31 +61,46 @@ export const assignGuideToAppointment = createAsyncThunk(
       const response = await axiosInstance.patch<Appointment>(
         `admin-company/appointments/${appointmentId}/assign-guide/${guideId}`);
       return response?.data;
-    } catch (error: any) {
+    } catch {
       return thunkAPI.rejectWithValue("Error al asignar el guía");
     }
   }
 );
 
+export const cancelOrganizationAppointment = createAsyncThunk(
+  "adminCompanyAppointments/cancel",
+  async (appointmentId: string, thunkAPI) => {
+    try {
+      const response = await axiosInstance.patch<Appointment>(
+        `admin-company/appointments/${appointmentId}/cancel`);
+      return response?.data;
+    } catch {
+      return thunkAPI.rejectWithValue("Error al rechazar el agendamiento");
+    }
+  }
+);
+
+const replaceAppointment = (state: AdminCompanyAppointmentsState, appointment: Appointment) => {
+  state.currentAppointment = appointment;
+  state.appointments = state.appointments?.map((item) =>
+    item.id === appointment.id ? appointment : item
+  );
+};
+
 const adminCompanyAppointmentsSlice = createSlice({
   name: "adminCompanyAppointments",
   initialState,
-  reducers: {
-    clearAssignGuideState: (state) => {
-      state.assigningGuide = false;
-      state.errorAssigningGuide = null;
-      state.successAssigningGuide = false;
-    },
-  },
+  reducers: {},
   extraReducers: (builder) => {
     builder
+      // The current list stays while refreshing
       .addCase(getAppointments.pending, (state) => {
         state.loadingAppointments = true;
         state.errorAppointments = null;
       })
       .addCase(getAppointments.fulfilled, (state, action) => {
         state.loadingAppointments = false;
-        state.appointments = action.payload;
+        state.appointments = action.payload ?? [];
       })
       .addCase(getAppointments.rejected, (state, action) => {
         state.loadingAppointments = false;
@@ -93,7 +108,6 @@ const adminCompanyAppointmentsSlice = createSlice({
       })
       .addCase(getAppointment.pending, (state) => {
         state.loadingCurrentAppointment = true;
-        state.currentAppointment = null;
         state.errorCurrentAppointment = null;
       })
       .addCase(getAppointment.fulfilled, (state, action) => {
@@ -106,21 +120,25 @@ const adminCompanyAppointmentsSlice = createSlice({
       })
       .addCase(assignGuideToAppointment.pending, (state) => {
         state.assigningGuide = true;
-        state.errorAssigningGuide = null;
-        state.successAssigningGuide = false;
       })
       .addCase(assignGuideToAppointment.fulfilled, (state, action) => {
         state.assigningGuide = false;
-        state.currentAppointment = action.payload;
-        state.successAssigningGuide = true;
+        replaceAppointment(state, action.payload);
       })
-      .addCase(assignGuideToAppointment.rejected, (state, action) => {
+      .addCase(assignGuideToAppointment.rejected, (state) => {
         state.assigningGuide = false;
-        state.errorAssigningGuide = action?.error?.message || "Error al asignar el guía";
-        state.successAssigningGuide = false;
+      })
+      .addCase(cancelOrganizationAppointment.pending, (state) => {
+        state.cancellingAppointment = true;
+      })
+      .addCase(cancelOrganizationAppointment.fulfilled, (state, action) => {
+        state.cancellingAppointment = false;
+        replaceAppointment(state, action.payload);
+      })
+      .addCase(cancelOrganizationAppointment.rejected, (state) => {
+        state.cancellingAppointment = false;
       });
   },
 });
 
-export const { clearAssignGuideState } = adminCompanyAppointmentsSlice.actions;
 export default adminCompanyAppointmentsSlice.reducer;

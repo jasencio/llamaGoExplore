@@ -12,5 +12,4 @@ export const loadingCurrentAppointmentSelector = createSelector(adminCompanyAppo
 export const errorCurrentAppointmentSelector = createSelector(adminCompanyAppointmentsState, (state) => state.errorCurrentAppointment);
 
 export const assigningGuideSelector = createSelector(adminCompanyAppointmentsState, (state) => state.assigningGuide);
-export const errorAssigningGuideSelector = createSelector(adminCompanyAppointmentsState, (state) => state.errorAssigningGuide);
-export const successAssigningGuideSelector = createSelector(adminCompanyAppointmentsState, (state) => state.successAssigningGuide);
+export const cancellingAppointmentSelector = createSelector(adminCompanyAppointmentsState, (state) => state.cancellingAppointment);

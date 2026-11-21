@@ -128,7 +128,7 @@ export const AppointmentCard = ({
                     <Text variant="bodySmall" style={styles.detailLabel}>
                       Guía
                     </Text>
-                    <Text variant="bodyMedium">{appointment.guide.name}</Text>
+                    <Text variant="bodyMedium">{appointment.touristGuide?.name ?? "Sin asignar"}</Text>
                   </View>
                 </View>
               )}

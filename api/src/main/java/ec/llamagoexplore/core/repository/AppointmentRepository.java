@@ -13,4 +13,5 @@ public interface AppointmentRepository extends MongoRepository<Appointment, Stri
     List<Appointment> findByTouristGuideId(String touristGuideId);
     Optional<Appointment> findByIdAndTouristId(String id, String touristId);
     List<Appointment> findByRouteAndStatus(Route route, AppointmentStatus appointmentStatus);
+    List<Appointment> findByRoute(Route route);
 }

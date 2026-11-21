@@ -1,10 +1,12 @@
 package ec.llamagoexplore.core.services;
 
+import ec.llamagoexplore.core.exceptions.CustomException;
 import ec.llamagoexplore.core.models.Appointment;
 import ec.llamagoexplore.core.models.Organization;
 import ec.llamagoexplore.core.models.Route;
 import ec.llamagoexplore.core.models.User;
 import ec.llamagoexplore.core.models.enums.AppointmentStatus;
+import ec.llamagoexplore.core.models.enums.ERole;
 import ec.llamagoexplore.core.payload.request.OrganizationRequest;
 import ec.llamagoexplore.core.repository.AppointmentRepository;
 import ec.llamagoexplore.core.repository.OrganizationRepository;
@@ -12,10 +14,13 @@ import ec.llamagoexplore.core.repository.RouteRepository;
 import ec.llamagoexplore.core.repository.UserRepository;
 import ec.llamagoexplore.core.utils.SessionUtils;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -49,9 +54,11 @@ public class AdminCompanyService {
         User user = SessionUtils.getUserOnSession();
         List<Route> routeList = routeRepository.findByOrganization(user.getOrganization());
         List<Appointment> appointmentList = new ArrayList<>();
+        // Every status, so the admin also sees upcoming confirmed visits and the history
         for(Route route : routeList){
-            appointmentList.addAll(appointmentRepository.findByRouteAndStatus(route, AppointmentStatus.PENDING));
+            appointmentList.addAll(appointmentRepository.findByRoute(route));
         }
+        appointmentList.sort(Comparator.comparing(Appointment::getEventDate, Comparator.nullsLast(Comparator.naturalOrder())));
         return appointmentList;
     }
 
@@ -66,13 +73,45 @@ public class AdminCompanyService {
         }
     }
 
+    // Assigning a guide confirms a pending visit; a confirmed one can change its guide
     public Optional<Appointment> assignGuideAppointment(String idAppointment, String idTouristGuide) {
         User user = SessionUtils.getUserOnSession();
         Optional<Appointment> appointment = getOrganizationAppointment(idAppointment);
-        if(appointment.isPresent() && user.getOrganization().getId().equals(appointment.get().getRoute().getOrganization().getId())){
-            appointment.get().setTouristGuide(userRepository.findById(idTouristGuide).orElse(null));
-            return Optional.of(appointmentRepository.save(appointment.get()));
+        if (appointment.isEmpty()) {
+            return Optional.empty();
         }
-        return Optional.empty();
+        Appointment _appointment = appointment.get();
+        if (!isOpen(_appointment)) {
+            throw new CustomException("El agendamiento ya no admite cambios", HttpStatus.CONFLICT.value());
+        }
+        User guide = userRepository.findById(idTouristGuide)
+                .filter(candidate -> candidate.getOrganization() != null
+                        && candidate.getOrganization().getId().equals(user.getOrganization().getId())
+                        && candidate.getRoles() != null
+                        && candidate.getRoles().contains(ERole.TOURIST_GUIDE))
+                .orElseThrow(() -> new CustomException("El guía no pertenece a tu organización", HttpStatus.BAD_REQUEST.value()));
+        _appointment.setTouristGuide(guide);
+        _appointment.setStatus(AppointmentStatus.CONFIRMED);
+        _appointment.setUpdatedAt(Instant.now());
+        return Optional.of(appointmentRepository.save(_appointment));
+    }
+
+    public Optional<Appointment> cancelAppointment(String idAppointment) {
+        Optional<Appointment> appointment = getOrganizationAppointment(idAppointment);
+        if (appointment.isEmpty()) {
+            return Optional.empty();
+        }
+        Appointment _appointment = appointment.get();
+        if (!isOpen(_appointment)) {
+            throw new CustomException("El agendamiento ya no admite cambios", HttpStatus.CONFLICT.value());
+        }
+        _appointment.setStatus(AppointmentStatus.CANCELLED);
+        _appointment.setUpdatedAt(Instant.now());
+        return Optional.of(appointmentRepository.save(_appointment));
+    }
+
+    private boolean isOpen(Appointment appointment) {
+        return appointment.getStatus() == AppointmentStatus.PENDING
+                || appointment.getStatus() == AppointmentStatus.CONFIRMED;
     }
 }

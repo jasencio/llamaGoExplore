@@ -33,4 +33,9 @@ public class AppoinmentAdminCompanyController {
     public Optional<Appointment> assignGuideAppointment(@PathVariable String idAppointment, @PathVariable String idTouristGuide) {
         return adminCompanyService.assignGuideAppointment(idAppointment, idTouristGuide);
     }
+
+    @PatchMapping("/{idAppointment}/cancel")
+    public Optional<Appointment> cancelAppointment(@PathVariable String idAppointment) {
+        return adminCompanyService.cancelAppointment(idAppointment);
+    }
 }
