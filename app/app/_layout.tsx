@@ -86,7 +86,8 @@ function AppContent() {
       <Stack.Screen name="home/explorer/route/routeDetail" options={{ headerShown: false }} />
 
       {/*Guide */}
-      <Stack.Screen name="home/guides/assignmentList" options={{ title: "Asignaciones" }} />
+      <Stack.Screen name="home/guides/assignmentList" options={{ title: "Mis asignaciones" }} />
+      <Stack.Screen name="home/guides/assignmentDetail" options={{ title: "Visita" }} />
 
       {/*Administrador de Organización */}
       <Stack.Screen name="home/admin_organization/organizationProfile" options={{ title: "Mi organización" }} />

@@ -10,6 +10,7 @@ import AdminCompanyReducer from '@/slices/adminCompanySlice';
 import AdminCompanyRouteReducer from '@/slices/adminCompanyRouteSlice';
 import AdminCompanyGuideReducer from '@/slices/adminCompanyGuideSlice';
 import AdminCompanyAppointmentsReducer from '@/slices/adminCompanyAppoinmentsSlice';
+import TouristGuideReducer from '@/slices/touristGuideSlice';
 import { thunk } from 'redux-thunk';
 
 const persistConfig = {
@@ -28,6 +29,7 @@ export const rootReducer = combineReducers({
   adminCompanyRoute: AdminCompanyRouteReducer,
   adminCompanyGuide: AdminCompanyGuideReducer,
   adminCompanyAppointments: AdminCompanyAppointmentsReducer,
+  touristGuide: TouristGuideReducer,
 });
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);

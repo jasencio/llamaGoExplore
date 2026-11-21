@@ -104,6 +104,41 @@ export const isUpcomingVisit = (appointment: Appointment) =>
     appointment.status === AppointmentStatus.CONFIRMED) &&
   getDaysUntil(appointment.eventDate) >= 0;
 
+const clock = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+
+export interface VisitTiming {
+  // e.g. "Empieza en 2 h 15 min", "Mañana a las 09:00", "En curso · termina a las 12:00"
+  label: string;
+  inProgress: boolean;
+  // Today and not finished yet, to stand out on screen
+  isToday: boolean;
+}
+
+// How far away a visit is, from the guide's point of view
+export const getVisitTiming = (appointment: Appointment, now: Date = new Date()): VisitTiming => {
+  const start = new Date(appointment.eventTimeInit);
+  const end = new Date(appointment.eventTimeEnd);
+  const days = Math.round(
+    (new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime() -
+      new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) /
+      86400000
+  );
+
+  if (now >= end) return { label: "Finalizada", inProgress: false, isToday: false };
+  if (now >= start) {
+    return { label: `En curso · termina a las ${clock(end)}`, inProgress: true, isToday: true };
+  }
+  if (days === 0) {
+    const minutes = Math.ceil((start.getTime() - now.getTime()) / 60000);
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    const wait = hours ? `${hours} h${rest ? ` ${rest} min` : ""}` : `${minutes} min`;
+    return { label: `Empieza en ${wait}`, inProgress: false, isToday: true };
+  }
+  if (days === 1) return { label: `Mañana a las ${clock(start)}`, inProgress: false, isToday: false };
+  return { label: `En ${days} días · ${clock(start)}`, inProgress: false, isToday: false };
+};
+
 // A guide's upcoming visits, soonest first
 export const getGuideUpcomingVisits = (guideId: string, appointments: Appointment[] = []) =>
   appointments
