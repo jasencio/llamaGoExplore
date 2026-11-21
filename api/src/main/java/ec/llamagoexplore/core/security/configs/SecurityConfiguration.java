@@ -36,7 +36,9 @@ public class SecurityConfiguration {
                         .requestMatchers("/auth/**", "/user/session/logout").permitAll()
                         // Guests can browse the places and routes available to book
                         .requestMatchers(HttpMethod.GET, "/explorer/organizations/**", "/explorer/routes/**").permitAll()
-                        // Any signed-in user can book visits and manage their profile
+                        // Booking and following visits is for tourists; staff roles only add it when they also have TOURIST
+                        .requestMatchers("/explorer/appointments", "/explorer/appointments/**").hasAuthority(ERole.TOURIST.getValue())
+                        // Any signed-in user can manage their profile
                         .requestMatchers("/explorer/**", "/user/**").authenticated()
                         // Each management area belongs to one role
                         .requestMatchers("/config/**", "/role/**").hasAuthority(ERole.ADMIN_SYSTEM.getValue())
