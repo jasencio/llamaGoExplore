@@ -49,7 +49,7 @@ interface UsersState {
 
   export const updateUser = createAsyncThunk(
     "users/fetchUpdateUser",
-    async (user: Pick<User, "id"> & Partial<User>, thunkAPI) => {
+    async (user: Pick<User, "id"> & Partial<User> & { idOrganization?: string }, thunkAPI) => {
       try {
         const response = await axiosInstance.put<User>(`config/user/${user.id}`, user);
         return response?.data;

@@ -1,4 +1,5 @@
 import { File } from "@/types/File";
+import { Organization } from "@/types/Organization";
 
 export enum UserRole {
   ADMIN_SYSTEM = "ADMIN_SYSTEM",
@@ -21,6 +22,8 @@ export interface User {
   phone: string;
   roles?: Array<UserRole>;
   avatar?: File | null;
+  // Guides and organization admins work for one
+  organization?: Organization | null;
 }
 
 export interface UserListResponse extends Array<User> {}

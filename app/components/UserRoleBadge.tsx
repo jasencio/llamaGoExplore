@@ -46,6 +46,11 @@ export const USER_ROLES: UserRoleInfo[] = [
   },
 ];
 
+// The only roles that can be combined, and the ones that need an organization
+export const ORGANIZATION_ROLES: UserRole[] = [UserRole.ADMIN_COMPANY, UserRole.TOURIST_GUIDE];
+
+export const isOrganizationRole = (role: UserRole) => ORGANIZATION_ROLES.includes(role);
+
 export const getRoleInfo = (role: UserRole) => USER_ROLES.find((info) => info.value === role);
 
 // Sorts roles from most to least privileged
