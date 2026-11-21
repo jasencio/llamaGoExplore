@@ -3,16 +3,19 @@ import { User, UserListResponse } from "../types/Users";
 import axiosInstance from "@/utils/axiosInstance";
 
 interface AdminCompanyGuideState {
-  guides: User[];
+  // undefined until the first load, so screens can tell loading from empty
+  guides?: User[];
   currentGuide: User | null;
   loading: boolean;
+  loadingCurrentGuide: boolean;
   error: string | null;
 }
 
 const initialState: AdminCompanyGuideState = {
-  guides: [],
+  guides: undefined,
   currentGuide: null,
   loading: false,
+  loadingCurrentGuide: false,
   error: null,
 };
 
@@ -24,7 +27,7 @@ export const getGuides = createAsyncThunk(
         "admin-company/guides"
       );
       return response?.data;
-    } catch (error: any) {
+    } catch {
       return thunkAPI.rejectWithValue("Error al obtener los guías");
     }
   }
@@ -36,7 +39,7 @@ export const getGuide = createAsyncThunk(
     try {
       const response = await axiosInstance.get<User>(`admin-company/guides/${id}`);
       return response?.data;
-    } catch (error: any) {
+    } catch {
       return thunkAPI.rejectWithValue("Error al obtener el guía");
     }
   }
@@ -54,22 +57,22 @@ const adminCompanyGuideSlice = createSlice({
       })
       .addCase(getGuides.fulfilled, (state, action) => {
         state.loading = false;
-        state.guides = action.payload;
+        state.guides = action.payload ?? [];
       })
       .addCase(getGuides.rejected, (state, action) => {
         state.loading = false;
         state.error = action?.error?.message || "Error al obtener los guías";
       })
       .addCase(getGuide.pending, (state) => {
-        state.loading = true;
+        state.loadingCurrentGuide = true;
         state.error = null;
       })
       .addCase(getGuide.fulfilled, (state, action) => {
-        state.loading = false;
+        state.loadingCurrentGuide = false;
         state.currentGuide = action.payload;
       })
       .addCase(getGuide.rejected, (state, action) => {
-        state.loading = false;
+        state.loadingCurrentGuide = false;
         state.error = action?.error?.message || "Error al obtener el guía";
       });
   },

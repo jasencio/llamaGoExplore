@@ -104,6 +104,12 @@ export const isUpcomingVisit = (appointment: Appointment) =>
     appointment.status === AppointmentStatus.CONFIRMED) &&
   getDaysUntil(appointment.eventDate) >= 0;
 
+// A guide's upcoming visits, soonest first
+export const getGuideUpcomingVisits = (guideId: string, appointments: Appointment[] = []) =>
+  appointments
+    .filter((appointment) => appointment.touristGuide?.id === guideId && isUpcomingVisit(appointment))
+    .sort((a, b) => new Date(a.eventTimeInit).getTime() - new Date(b.eventTimeInit).getTime());
+
 export const getStatusIcon = (
   status: AppointmentStatus | undefined
 ): React.ComponentProps<typeof MaterialCommunityIcons>["name"] => {

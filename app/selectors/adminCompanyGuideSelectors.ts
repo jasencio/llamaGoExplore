@@ -7,6 +7,6 @@ export const loadingGuidesSelector = createSelector(usersState, (state) => state
 export const guidesListSelector = createSelector(usersState, (state) => state.guides);
 export const errorGuidesSelector = createSelector(usersState, (state) => state.error);
 export const currentGuideSelector = createSelector(usersState, (state) => state.currentGuide);
-export const loadingCurrentGuideSelector = createSelector(usersState, (state) => state.loading);
+export const loadingCurrentGuideSelector = createSelector(usersState, (state) => state.loadingCurrentGuide);
 export const errorCurrentGuideSelector = createSelector(usersState, (state) => state.error);
 

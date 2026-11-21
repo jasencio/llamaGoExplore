@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Image, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { Button, Snackbar, Text, useTheme } from "react-native-paper";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -26,8 +26,8 @@ import {
 import { formatTime } from "@/utils/dateUtils";
 import { authFormStyles } from "@/components/AuthLayout";
 import BottomActionBar from "@/components/BottomActionBar";
-import BottomSheet from "@/components/BottomSheet";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import ContactButton from "@/components/ContactButton";
 import GuidePickerSheet from "@/components/GuidePickerSheet";
 import UserAvatar from "@/components/UserAvatar";
 
@@ -106,82 +106,23 @@ const DetailRow = ({ icon, label, value, last = false }: { icon: IconName; label
   );
 };
 
-// Ways to reach someone; the phone number and email are not shown on screen
-const getContactOptions = (person: User) => {
-  const phone = person.phone?.replace(/[^\d+]/g, "");
-  const options: { icon: IconName; label: string; hint: string; url: string }[] = [];
-  if (phone) {
-    options.push({ icon: "phone-outline", label: "Llamar", hint: "Abre el teléfono", url: `tel:${phone}` });
-    options.push({ icon: "whatsapp", label: "WhatsApp", hint: "Abre un chat", url: `https://wa.me/${phone.replace("+", "")}` });
-  }
-  if (person.email) {
-    options.push({ icon: "email-outline", label: "Correo", hint: "Abre tu app de correo", url: `mailto:${person.email}` });
-  }
-  return options;
-};
-
-const PersonCard = ({ title, person, action }: { title: string; person: User; action?: React.ReactNode }) => {
-  const theme = useTheme();
-  const [contacting, setContacting] = useState(false);
-  const options = getContactOptions(person);
-
-  const open = (url: string) => {
-    setContacting(false);
-    Linking.openURL(url);
-  };
-
-  return (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <Text variant="titleMedium" style={styles.cardTitle}>
-          {title}
-        </Text>
-        {action}
-      </View>
-      <View style={styles.person}>
-        <UserAvatar name={person.name} url={person.avatar?.publicUrl} size={48} />
-        <Text variant="titleSmall" style={[styles.cardTitle, styles.flex]} numberOfLines={2}>
-          {person.name}
-        </Text>
-        {options.length > 0 && (
-          <Button mode="outlined" icon="message-outline" compact onPress={() => setContacting(true)}>
-            Contactar
-          </Button>
-        )}
-      </View>
-
-      <BottomSheet visible={contacting} onDismiss={() => setContacting(false)}>
-        <View style={styles.sheetContent}>
-          <Text variant="titleLarge" style={styles.cardTitle}>
-            Contactar a {person.name}
-          </Text>
-          {options.map((option) => (
-            <Pressable
-              key={option.label}
-              onPress={() => open(option.url)}
-              accessibilityRole="button"
-              accessibilityLabel={option.label}
-              style={({ pressed }) => [styles.contactOption, pressed && styles.pressed]}
-            >
-              <View style={styles.contactIcon}>
-                <MaterialCommunityIcons name={option.icon} size={22} color={theme.colors.primary} />
-              </View>
-              <View style={styles.flex}>
-                <Text variant="titleSmall" style={styles.cardTitle}>
-                  {option.label}
-                </Text>
-                <Text variant="bodySmall" style={styles.mutedText}>
-                  {option.hint}
-                </Text>
-              </View>
-              <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.muted} />
-            </Pressable>
-          ))}
-        </View>
-      </BottomSheet>
+const PersonCard = ({ title, person, action }: { title: string; person: User; action?: React.ReactNode }) => (
+  <View style={styles.card}>
+    <View style={styles.cardHeader}>
+      <Text variant="titleMedium" style={styles.cardTitle}>
+        {title}
+      </Text>
+      {action}
     </View>
-  );
-};
+    <View style={styles.person}>
+      <UserAvatar name={person.name} url={person.avatar?.publicUrl} size={48} />
+      <Text variant="titleSmall" style={[styles.cardTitle, styles.flex]} numberOfLines={2}>
+        {person.name}
+      </Text>
+      <ContactButton person={person} />
+    </View>
+  </View>
+);
 
 const AppointmentDetail = () => {
   const theme = useTheme();
@@ -476,29 +417,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  sheetContent: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 16,
-    gap: 8,
-  },
-  contactOption: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 12,
-  },
-  contactIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(46, 92, 69, 0.08)",
-    alignItems: "center",
-    justifyContent: "center",
   },
   noGuide: {
     flexDirection: "row",
