@@ -525,7 +525,7 @@ const OrganizationScreen = () => {
       <BottomActionBar>
         {!canBook ? (
           <Text variant="bodyMedium" style={[styles.mutedText, styles.centerText]}>
-            Tu cuenta no puede agendar visitas: necesita el rol Turista.
+            Tu rol no permite agendar visitas.
           </Text>
         ) : (
           <>
