@@ -36,6 +36,7 @@ import {
 import { Button, Text, useTheme } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
+import { useCanBook } from "@/hooks/useCanBook";
 
 const COLORS = {
   screen: "#F8F6F0",
@@ -133,7 +134,8 @@ const RouteCard = ({
 }: {
   route: Route;
   bookLabel: string;
-  onBook: () => void;
+  // Left out when the account cannot book
+  onBook?: () => void;
   onOpen: () => void;
 }) => (
   <Pressable
@@ -157,14 +159,16 @@ const RouteCard = ({
         <Button mode="text" onPress={onOpen} style={styles.flex}>
           Ver detalles
         </Button>
-        <Button
-          mode="contained"
-          icon="calendar-plus"
-          onPress={onBook}
-          style={[styles.flex, styles.roundButton]}
-        >
-          {bookLabel}
-        </Button>
+        {onBook && (
+          <Button
+            mode="contained"
+            icon="calendar-plus"
+            onPress={onBook}
+            style={[styles.flex, styles.roundButton]}
+          >
+            {bookLabel}
+          </Button>
+        )}
       </View>
     </View>
   </Pressable>
@@ -295,6 +299,7 @@ const OrganizationScreen = () => {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionData = useSelector(sessionDataSelector);
+  const canBook = useCanBook();
   const storedOrganization = useSelector(organizationSelector);
   const isLoadingOrganization = useSelector(loadingOrganizationSelector);
   const organizationRoutes = useSelector(organizationRoutesSelector);
@@ -474,7 +479,7 @@ const OrganizationScreen = () => {
                 key={route.id}
                 route={route}
                 bookLabel={bookLabel}
-                onBook={() => bookRoute(route)}
+                onBook={canBook ? () => bookRoute(route) : undefined}
                 onOpen={() => openRoute(route)}
               />
             ))
@@ -518,26 +523,34 @@ const OrganizationScreen = () => {
 
       {/* Main action, always within reach */}
       <BottomActionBar>
-        {sessionData && routes.length > 0 && !status.isOpen && (
-          <Text variant="bodySmall" style={[styles.mutedText, styles.centerText]}>
-            Puedes agendar para los días que abre
+        {!canBook ? (
+          <Text variant="bodyMedium" style={[styles.mutedText, styles.centerText]}>
+            Tu cuenta no puede agendar visitas: necesita el rol Turista.
           </Text>
+        ) : (
+          <>
+            {sessionData && routes.length > 0 && !status.isOpen && (
+              <Text variant="bodySmall" style={[styles.mutedText, styles.centerText]}>
+                Puedes agendar para los días que abre
+              </Text>
+            )}
+            {sessionData && !isLoadingRoutes && routes.length === 0 && (
+              <Text variant="bodySmall" style={[styles.mutedText, styles.centerText]}>
+                Aún no hay rutas para agendar en este lugar
+              </Text>
+            )}
+            <Button
+              mode="contained"
+              icon={sessionData ? "calendar-plus" : "login"}
+              onPress={handleMainAction}
+              disabled={!!sessionData && (isLoadingRoutes || routes.length === 0)}
+              style={styles.roundButton}
+              contentStyle={styles.ctaContent}
+            >
+              {sessionData ? "Agendar visita" : "Inicia sesión para agendar"}
+            </Button>
+          </>
         )}
-        {sessionData && !isLoadingRoutes && routes.length === 0 && (
-          <Text variant="bodySmall" style={[styles.mutedText, styles.centerText]}>
-            Aún no hay rutas para agendar en este lugar
-          </Text>
-        )}
-        <Button
-          mode="contained"
-          icon={sessionData ? "calendar-plus" : "login"}
-          onPress={handleMainAction}
-          disabled={!!sessionData && (isLoadingRoutes || routes.length === 0)}
-          style={styles.roundButton}
-          contentStyle={styles.ctaContent}
-        >
-          {sessionData ? "Agendar visita" : "Inicia sesión para agendar"}
-        </Button>
       </BottomActionBar>
 
       {/* Route picker when there is more than one route */}

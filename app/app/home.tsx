@@ -15,6 +15,7 @@ import { getAppointments } from "@/slices/explorerSlice";
 import { AppDispatch } from "@/store";
 import { isUpcomingVisit } from "@/utils/bookingUtils";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCanBook } from "@/hooks/useCanBook";
 
 const HomePage = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -24,33 +25,41 @@ const HomePage = () => {
   // "at" changes on every request, so asking for the same tab again still switches to it
   const { tab, at } = useLocalSearchParams<{ tab?: string; at?: string }>();
   const [index, setIndex] = React.useState<number>(TAB_INDICES.LOCATIONS);
+  // "Mis visitas" is for accounts that book; staff without the tourist role don't see it
+  const showVisits = useCanBook();
 
   // Other screens can open the home on a tab, e.g. after booking a visit or from the side menu
   React.useEffect(() => {
-    if (tab === "appointments") {
+    if (tab === "appointments" && showVisits) {
       setIndex(TAB_INDICES.APPOINTMENTS);
     } else if (tab === "profile") {
       setIndex(TAB_INDICES.PROFILE);
     }
-  }, [tab, at]);
+  }, [tab, at, showVisits]);
+
+  // Leave the visits tab if the account stops being able to see it (e.g. another user signs in)
+  if (!showVisits && index === TAB_INDICES.APPOINTMENTS) {
+    setIndex(TAB_INDICES.LOCATIONS);
+  }
 
   // Keep the upcoming visits badge fresh; the appointments tab loads them itself
   useFocusEffect(
     React.useCallback(() => {
-      if (sessionData && index !== TAB_INDICES.APPOINTMENTS) {
+      if (sessionData && showVisits && index !== TAB_INDICES.APPOINTMENTS) {
         dispatch(getAppointments());
       }
-    }, [sessionData, index, dispatch])
+    }, [sessionData, showVisits, index, dispatch])
   );
 
   const upcomingVisits = useMemo(() => {
-    if (!sessionData) return 0;
+    if (!sessionData || !showVisits) return 0;
     return (appointments ?? []).filter(isUpcomingVisit).length;
-  }, [appointments, sessionData]);
+  }, [appointments, sessionData, showVisits]);
 
-  // Same order for guests and users so TAB_INDICES apply to both
-  const tabs: HomeTab[] = [
+  // Every tab keeps its TAB_INDICES id; the bar only shows the ones this account uses
+  const allTabs: (HomeTab & { id: number })[] = [
     {
+      id: TAB_INDICES.APPOINTMENTS,
       key: "appointments",
       label: "Mis visitas",
       icon: "calendar-blank-outline",
@@ -58,6 +67,7 @@ const HomePage = () => {
       badge: upcomingVisits,
     },
     {
+      id: TAB_INDICES.LOCATIONS,
       key: "locations",
       label: "Explorar",
       icon: "compass-outline",
@@ -66,18 +76,21 @@ const HomePage = () => {
     },
     sessionData
       ? {
+          id: TAB_INDICES.PROFILE,
           key: "profile",
           label: "Perfil",
           icon: "account-outline",
           focusedIcon: "account",
         }
       : {
+          id: TAB_INDICES.PROFILE,
           key: "profile",
           label: "Ingresar",
           icon: "login",
           focusedIcon: "login",
         },
   ];
+  const tabs = allTabs.filter((item) => item.id !== TAB_INDICES.APPOINTMENTS || showVisits);
 
   const goExplore = () => setIndex(TAB_INDICES.LOCATIONS);
 
@@ -127,7 +140,7 @@ const HomePage = () => {
     ) : (
       <Profile
         currentTab={index}
-        onOpenVisits={() => setIndex(TAB_INDICES.APPOINTMENTS)}
+        onOpenVisits={showVisits ? () => setIndex(TAB_INDICES.APPOINTMENTS) : undefined}
       />
     );
   };
@@ -136,7 +149,8 @@ const HomePage = () => {
     <Layout safeAreaEdges={["top", "left", "right"]}>
       <LoadingOverlay visible={isLoading} message="Espere..." />
       <View style={styles.scene} key={sessionKey}>
-        {[TAB_INDICES.APPOINTMENTS, TAB_INDICES.LOCATIONS, TAB_INDICES.PROFILE]
+        {tabs
+          .map((item) => item.id)
           .filter((tabIndex) => visitedTabs.includes(tabIndex))
           .map((tabIndex) => (
             // Inactive tabs are hidden, not unmounted
@@ -148,7 +162,11 @@ const HomePage = () => {
             </View>
           ))}
       </View>
-      <HomeTabBar tabs={tabs} index={index} onIndexChange={setIndex} />
+      <HomeTabBar
+        tabs={tabs}
+        index={tabs.findIndex((item) => item.id === index)}
+        onIndexChange={(position) => setIndex(tabs[position].id)}
+      />
     </Layout>
   );
 };

@@ -14,6 +14,7 @@ import React, { useState } from "react";
 import { Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Button, Text, useTheme } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
+import { useCanBook } from "@/hooks/useCanBook";
 
 const COLORS = {
   screen: "#F8F6F0",
@@ -71,6 +72,7 @@ const RouteDetail: React.FC = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const dispatch = useDispatch<AppDispatch>();
   const sessionData = useSelector(sessionDataSelector);
+  const canBook = useCanBook();
   const storedRoute = useSelector(routeSelector);
   const loadingRoute = useSelector(loadingRouteSelector);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -270,7 +272,11 @@ const RouteDetail: React.FC = () => {
       </ScrollView>
 
       <BottomActionBar>
-        {sessionData ? (
+        {!canBook ? (
+          <Text variant="bodyMedium" style={[styles.mutedText, styles.centerText]}>
+            Tu cuenta no puede agendar visitas: necesita el rol Turista.
+          </Text>
+        ) : sessionData ? (
           <Button
             mode="contained"
             icon="calendar-plus"

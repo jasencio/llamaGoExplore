@@ -463,39 +463,40 @@ export default function Profile({ currentTab, onOpenVisits }: ProfileProps) {
           )}
         </View>
 
-        {/* Visits */}
-        <Pressable
-          onPress={onOpenVisits}
-          disabled={!onOpenVisits}
-          accessibilityRole="button"
-          accessibilityLabel={`${visitStats.upcoming} visitas próximas, ${visitStats.done} realizadas. Ver mis visitas`}
-          style={({ pressed }) => [styles.card, styles.stats, pressed && styles.pressed]}
-        >
-          <View style={styles.stat}>
-            <Text variant="headlineSmall" style={[styles.statValue, { color: theme.colors.primary }]}>
-              {visitStats.upcoming}
-            </Text>
-            <Text variant="bodySmall" style={styles.mutedText}>
-              Próximas
-            </Text>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.stat}>
-            <Text variant="headlineSmall" style={[styles.statValue, { color: theme.colors.primary }]}>
-              {visitStats.done}
-            </Text>
-            <Text variant="bodySmall" style={styles.mutedText}>
-              Realizadas
-            </Text>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={[styles.stat, styles.statLink]}>
-            <Text variant="labelLarge" style={{ color: theme.colors.primary }}>
-              Mis visitas
-            </Text>
-            <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.primary} />
-          </View>
-        </Pressable>
+        {/* Visits, only for accounts that book them */}
+        {onOpenVisits && (
+          <Pressable
+            onPress={onOpenVisits}
+            accessibilityRole="button"
+            accessibilityLabel={`${visitStats.upcoming} visitas próximas, ${visitStats.done} realizadas. Ver mis visitas`}
+            style={({ pressed }) => [styles.card, styles.stats, pressed && styles.pressed]}
+          >
+            <View style={styles.stat}>
+              <Text variant="headlineSmall" style={[styles.statValue, { color: theme.colors.primary }]}>
+                {visitStats.upcoming}
+              </Text>
+              <Text variant="bodySmall" style={styles.mutedText}>
+                Próximas
+              </Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.stat}>
+              <Text variant="headlineSmall" style={[styles.statValue, { color: theme.colors.primary }]}>
+                {visitStats.done}
+              </Text>
+              <Text variant="bodySmall" style={styles.mutedText}>
+                Realizadas
+              </Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={[styles.stat, styles.statLink]}>
+              <Text variant="labelLarge" style={{ color: theme.colors.primary }}>
+                Mis visitas
+              </Text>
+              <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.primary} />
+            </View>
+          </Pressable>
+        )}
 
         {/* Personal data */}
         <SectionCard title="INFORMACIÓN PERSONAL">
