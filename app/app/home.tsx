@@ -2,6 +2,7 @@ import Layout from "@/components/layout";
 import Appoinments from "@/screens/appointments";
 import Locations from "@/screens/locations";
 import Profile from "@/screens/profile";
+import StaffHome from "@/screens/staffHome";
 import React, { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { TAB_INDICES } from "@/constants/tabs";
@@ -24,9 +25,20 @@ const HomePage = () => {
   const appointments = useSelector(appointmentsSelector);
   // "at" changes on every request, so asking for the same tab again still switches to it
   const { tab, at } = useLocalSearchParams<{ tab?: string; at?: string }>();
-  const [index, setIndex] = React.useState<number>(TAB_INDICES.LOCATIONS);
-  // "Mis visitas" is for accounts that book; staff without the tourist role don't see it
+  // "Mis visitas" is for accounts that book; staff get their own home ("Inicio") instead
   const showVisits = useCanBook();
+  const isStaff = !!sessionData && !showVisits;
+  // Staff open on their home; tourists and guests on Explore
+  const homeTab = isStaff ? TAB_INDICES.WORK : TAB_INDICES.LOCATIONS;
+  const [index, setIndex] = React.useState<number>(homeTab);
+
+  // A different user signed in: start again on their home tab
+  const sessionKey = sessionData?.id ?? "guest";
+  const [tabsSession, setTabsSession] = React.useState(sessionKey);
+  if (tabsSession !== sessionKey) {
+    setTabsSession(sessionKey);
+    setIndex(homeTab);
+  }
 
   // Other screens can open the home on a tab, e.g. after booking a visit or from the side menu
   React.useEffect(() => {
@@ -37,9 +49,9 @@ const HomePage = () => {
     }
   }, [tab, at, showVisits]);
 
-  // Leave the visits tab if the account stops being able to see it (e.g. another user signs in)
-  if (!showVisits && index === TAB_INDICES.APPOINTMENTS) {
-    setIndex(TAB_INDICES.LOCATIONS);
+  // Never stay on a tab this account does not have
+  if ((!showVisits && index === TAB_INDICES.APPOINTMENTS) || (!isStaff && index === TAB_INDICES.WORK)) {
+    setIndex(homeTab);
   }
 
   // Keep the upcoming visits badge fresh; the appointments tab loads them itself
@@ -58,6 +70,13 @@ const HomePage = () => {
 
   // Every tab keeps its TAB_INDICES id; the bar only shows the ones this account uses
   const allTabs: (HomeTab & { id: number })[] = [
+    {
+      id: TAB_INDICES.WORK,
+      key: "work",
+      label: "Inicio",
+      icon: "view-dashboard-outline",
+      focusedIcon: "view-dashboard",
+    },
     {
       id: TAB_INDICES.APPOINTMENTS,
       key: "appointments",
@@ -90,13 +109,15 @@ const HomePage = () => {
           focusedIcon: "login",
         },
   ];
-  const tabs = allTabs.filter((item) => item.id !== TAB_INDICES.APPOINTMENTS || showVisits);
+  const tabs = allTabs.filter(
+    (item) =>
+      (item.id !== TAB_INDICES.APPOINTMENTS || showVisits) && (item.id !== TAB_INDICES.WORK || isStaff)
+  );
 
   const goExplore = () => setIndex(TAB_INDICES.LOCATIONS);
 
   // Tabs stay mounted once opened, so switching back is instant and keeps the scroll.
   // They are reset when the user changes, so no screen keeps another session's data.
-  const sessionKey = sessionData?.id ?? "guest";
   const [visited, setVisited] = React.useState({ sessionKey, tabs: [index] });
   const visitedTabs = visited.sessionKey === sessionKey ? visited.tabs : [];
   if (visited.sessionKey !== sessionKey || !visitedTabs.includes(index)) {
@@ -104,6 +125,9 @@ const HomePage = () => {
   }
 
   const renderTab = (tabIndex: number) => {
+    if (tabIndex === TAB_INDICES.WORK) {
+      return <StaffHome currentTab={index} />;
+    }
     if (tabIndex === TAB_INDICES.LOCATIONS) {
       return <Locations currentTab={index} />;
     }
