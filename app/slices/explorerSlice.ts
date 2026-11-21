@@ -2,7 +2,6 @@ import { Organization, OrganizationListResponse } from "@/types/Organization";
 import { Route, RouteListResponse } from "@/types/Route";
 import { Appointment, AppointmentCreate } from "@/types/Appointment";
 import axiosInstance from "@/utils/axiosInstance";
-import { fetchLogin, fetchLogout, fetchSignup, sessionExpired } from "@/slices/loginSlice";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 interface ExplorerState {
@@ -304,20 +303,7 @@ export const explorerSlice = createSlice({
         state.successCancellingAppointment = false;
         state.errorCancellingAppointment =
           action?.error?.message || "Error al cancelar el agendamiento";
-      })
-      // Visits belong to the signed-in user: drop them whenever the user changes
-      .addMatcher(
-        (action) =>
-          fetchLogout.fulfilled.match(action) ||
-          fetchLogout.rejected.match(action) ||
-          sessionExpired.match(action) ||
-          fetchLogin.fulfilled.match(action) ||
-          fetchSignup.fulfilled.match(action),
-        (state) => {
-          state.appointments = undefined;
-          state.appointment = null;
-        }
-      );
+      });
   },
 });
 

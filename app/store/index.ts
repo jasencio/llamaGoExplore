@@ -1,5 +1,5 @@
-import { combineReducers, configureStore } from '@reduxjs/toolkit';
-import SessionReducer from '@/slices/loginSlice';
+import { combineReducers, configureStore, UnknownAction } from '@reduxjs/toolkit';
+import SessionReducer, { fetchLogin, fetchLogout, fetchSignup, sessionExpired } from '@/slices/loginSlice';
 import { FLUSH, PAUSE, PERSIST, persistReducer, persistStore, PURGE, REGISTER, REHYDRATE } from 'redux-persist';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import ProfileReducer from '@/slices/profileSlice';
@@ -19,7 +19,7 @@ const persistConfig = {
   whitelist: ['session', 'profile', 'users', 'organizations', 'adminCompany', 'adminCompanyRoute', 'adminCompanyGuide', 'adminCompanyAppointments'],
 };
 
-export const rootReducer = combineReducers({
+const appReducer = combineReducers({
   session: SessionReducer,
   profile: ProfileReducer,
   users: UsersReducer,
@@ -31,6 +31,19 @@ export const rootReducer = combineReducers({
   adminCompanyAppointments: AdminCompanyAppointmentsReducer,
   touristGuide: TouristGuideReducer,
 });
+
+// Signing out, the session expiring or an account signing in
+const changesUser = (action: UnknownAction) =>
+  fetchLogout.fulfilled.match(action) ||
+  fetchLogout.rejected.match(action) ||
+  sessionExpired.match(action) ||
+  fetchLogin.fulfilled.match(action) ||
+  fetchSignup.fulfilled.match(action);
+
+// Every slice but the session starts over when the user changes, so nobody sees the previous
+// user's profile, lists or visits; persisted slices are overwritten with the empty state too
+export const rootReducer: typeof appReducer = (state, action) =>
+  appReducer(state && changesUser(action) ? { session: state.session } : state, action);
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);
 

@@ -1,7 +1,6 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axiosInstance from "@/utils/axiosInstance";
 import { Appointment } from "@/types/Appointment";
-import { fetchLogin, fetchLogout, fetchSignup, sessionExpired } from "@/slices/loginSlice";
 
 interface TouristGuideState {
   // undefined until the first load, so the list can tell loading from empty
@@ -47,19 +46,7 @@ const touristGuideSlice = createSlice({
       .addCase(getAssignments.rejected, (state) => {
         state.loadingAssignments = false;
         state.errorAssignments = "Error al obtener tus asignaciones";
-      })
-      // Assignments belong to the signed-in guide: drop them whenever the user changes
-      .addMatcher(
-        (action) =>
-          fetchLogout.fulfilled.match(action) ||
-          fetchLogout.rejected.match(action) ||
-          sessionExpired.match(action) ||
-          fetchLogin.fulfilled.match(action) ||
-          fetchSignup.fulfilled.match(action),
-        (state) => {
-          state.assignments = undefined;
-        }
-      );
+      });
   },
 });
 
