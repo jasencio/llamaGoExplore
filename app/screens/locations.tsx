@@ -256,6 +256,8 @@ const Locations = ({ currentTab }: { currentTab: number }) => {
 
   const firstName = sessionData?.name?.split(" ")[0];
   const hasError = !loading && !organizations && !!error;
+  // Skeletons only on the first load; later reloads keep the current list on screen
+  const firstLoad = loading && !organizations;
 
   const header = (
     <View>
@@ -283,7 +285,7 @@ const Locations = ({ currentTab }: { currentTab: number }) => {
           <Text variant="titleMedium" style={styles.sectionTitle}>
             Lugares para visitar
           </Text>
-          {!loading && (
+          {!firstLoad && (
             <Text variant="bodySmall" style={styles.mutedText}>
               {filteredOrganizations.length}{" "}
               {filteredOrganizations.length === 1 ? "lugar" : "lugares"}
@@ -295,7 +297,7 @@ const Locations = ({ currentTab }: { currentTab: number }) => {
   );
 
   const renderEmpty = () => {
-    if (loading) {
+    if (firstLoad) {
       return (
         <>
           <PlaceCardSkeleton />
@@ -338,7 +340,7 @@ const Locations = ({ currentTab }: { currentTab: number }) => {
     <FlatList
       style={styles.container}
       contentContainerStyle={styles.content}
-      data={loading ? [] : filteredOrganizations}
+      data={filteredOrganizations}
       keyExtractor={(organization) => organization.id}
       renderItem={({ item }) => <PlaceCard organization={item} />}
       ListHeaderComponent={header}

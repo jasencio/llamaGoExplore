@@ -2,7 +2,8 @@ import { Organization, OrganizationListResponse } from "@/types/Organization";
 import { Route, RouteListResponse } from "@/types/Route";
 import { Appointment, AppointmentCreate } from "@/types/Appointment";
 import axiosInstance from "@/utils/axiosInstance";
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { fetchLogin, fetchLogout, fetchSignup, sessionExpired } from "@/slices/loginSlice";
+import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 interface ExplorerState {
   organizationsList?: OrganizationListResponse;
@@ -174,13 +175,17 @@ export const explorerSlice = createSlice({
       state.loadingAppointment = false;
       state.errorAppointment = null;
     },
+    // Route to book, when it is chosen from a list that already has its data
+    selectRoute: (state, action: PayloadAction<Route>) => {
+      state.route = action.payload;
+    },
   },
   extraReducers: (builder) => {
     builder
       // Fetch Organizations List
+      // The current list stays visible while it reloads
       .addCase(getOrganizations.pending, (state) => {
         state.loadingOrganizationsList = true;
-        state.organizationsList = undefined;
         state.error = null;
       })
       .addCase(getOrganizations.fulfilled, (state, action) => {
@@ -252,9 +257,10 @@ export const explorerSlice = createSlice({
           action?.error?.message || "Error al crear el agendamiento";
       })
       // Get Appointments
+      // The current visits stay visible while they reload
       .addCase(getAppointments.pending, (state) => {
-        state.successCancellingAppointment = false; state.loadingAppointments = true;
-        state.appointments = undefined;
+        state.successCancellingAppointment = false;
+        state.loadingAppointments = true;
         state.error = null;
       })
       .addCase(getAppointments.fulfilled, (state, action) => {
@@ -298,10 +304,23 @@ export const explorerSlice = createSlice({
         state.successCancellingAppointment = false;
         state.errorCancellingAppointment =
           action?.error?.message || "Error al cancelar el agendamiento";
-      });
+      })
+      // Visits belong to the signed-in user: drop them whenever the user changes
+      .addMatcher(
+        (action) =>
+          fetchLogout.fulfilled.match(action) ||
+          fetchLogout.rejected.match(action) ||
+          sessionExpired.match(action) ||
+          fetchLogin.fulfilled.match(action) ||
+          fetchSignup.fulfilled.match(action),
+        (state) => {
+          state.appointments = undefined;
+          state.appointment = null;
+        }
+      );
   },
 });
 
 export default explorerSlice.reducer;
 
-export const { resetAppointment } = explorerSlice.actions;
+export const { resetAppointment, selectRoute } = explorerSlice.actions;

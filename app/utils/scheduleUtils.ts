@@ -80,3 +80,67 @@ export const isOpenAt = (schedule: DaySchedule | null, date: Date = new Date()) 
   ).padStart(2, "0")}`;
   return now >= schedule.open && now < schedule.close;
 };
+
+const currentTime = (date: Date) =>
+  `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+
+export interface ScheduleStatus {
+  isOpen: boolean;
+  // e.g. "Abierto ahora · cierra a las 18:00" or "Cerrado · abre mañana a las 09:00"
+  label: string;
+}
+
+// Whether the organization is open now and, when closed, when it opens next
+export const getScheduleStatus = (
+  organization: Organization,
+  now: Date = new Date()
+): ScheduleStatus => {
+  const today = getDaySchedule(organization, now);
+  if (today && isOpenAt(today, now)) {
+    return { isOpen: true, label: `Abierto ahora · cierra a las ${today.close}` };
+  }
+  if (today && currentTime(now) < today.open) {
+    return { isOpen: false, label: `Cerrado · abre hoy a las ${today.open}` };
+  }
+
+  for (let offset = 1; offset <= 7; offset++) {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    const schedule = getDaySchedule(organization, date);
+    if (schedule) {
+      const day =
+        offset === 1
+          ? "mañana"
+          : `el ${WEEK_DAYS.find((weekDay) => weekDay.value === getDayName(date))?.label.toLowerCase()}`;
+      return { isOpen: false, label: `Cerrado · abre ${day} a las ${schedule.open}` };
+    }
+  }
+  return { isOpen: false, label: "Sin horario de atención" };
+};
+
+export interface UpcomingSchedule extends DaySchedule {
+  // "Hoy", "Mañana" or the day name, e.g. "Lunes"
+  dayLabel: string;
+}
+
+// Opening hours that matter now: today's until it closes, otherwise the next open day's
+export const getUpcomingSchedule = (
+  organization: Organization,
+  now: Date = new Date()
+): UpcomingSchedule | null => {
+  const today = getDaySchedule(organization, now);
+  if (today && currentTime(now) < today.close) {
+    return { ...today, dayLabel: "Hoy" };
+  }
+  for (let offset = 1; offset <= 7; offset++) {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    const schedule = getDaySchedule(organization, date);
+    if (schedule) {
+      const dayLabel =
+        offset === 1
+          ? "Mañana"
+          : WEEK_DAYS.find((weekDay) => weekDay.value === getDayName(date))?.label ?? "";
+      return { ...schedule, dayLabel };
+    }
+  }
+  return null;
+};
