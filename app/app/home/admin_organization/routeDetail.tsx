@@ -1,190 +1,259 @@
-import React from "react";
-import { View, StyleSheet, Image } from "react-native";
-import { Text, Surface, Chip, useTheme } from "react-native-paper";
+import React, { useState } from "react";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { Button, Snackbar, Text, useTheme } from "react-native-paper";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import CustomSafeAreaView from "@/components/CustomSafeAreaView";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useDispatch, useSelector } from "react-redux";
-import {
-  selectLoadingRoute,
-  selectRoute,
-} from "@/selectors/adminCompanyRouteSelector";
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
-import LoadingScreen from "@/components/LoadingScreen";
-import { getDifficultyColor, getDifficultyTranslation } from "@/types/Route";
 import { AppDispatch } from "@/store";
-import { sessionDataSelector } from "@/selectors/sessionSelector";
-import { getRoute } from "@/slices/adminCompanyRouteSlice";
+import { selectLoadingRouteActive, selectRoute } from "@/selectors/adminCompanyRouteSelector";
+import { getRoute, setRouteActive } from "@/slices/adminCompanyRouteSlice";
+import { getDifficultyTranslation } from "@/types/Route";
+import { ActiveBadge, DIFFICULTIES } from "@/components/RouteBadges";
+import { authFormStyles } from "@/components/AuthLayout";
+import BottomActionBar from "@/components/BottomActionBar";
+import ConfirmDialog from "@/components/ConfirmDialog";
+
+const COLORS = {
+  screen: "#F8F6F0",
+  card: "#FFFFFF",
+  text: "#1C1B1F",
+  muted: "#6B6B6B",
+  divider: "#F0EDE6",
+  skeleton: "#ECE9E1",
+};
+
+type IconName = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
+
+const Fact = ({ icon, label, value, color }: { icon: IconName; label: string; value: string; color?: string }) => {
+  const theme = useTheme();
+  return (
+    <View style={styles.fact}>
+      <MaterialCommunityIcons name={icon} size={22} color={color ?? theme.colors.primary} />
+      <Text variant="titleSmall" style={[styles.factValue, color && { color }]}>
+        {value}
+      </Text>
+      <Text variant="bodySmall" style={styles.mutedText}>
+        {label}
+      </Text>
+    </View>
+  );
+};
 
 const RouteDetailScreen = () => {
+  const router = useRouter();
   const theme = useTheme();
-  const route = useSelector(selectRoute);
-  const isLoading = useSelector(selectLoadingRoute);
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { name, description, minutes, hardness, distance, isActive, mainImage } = route || {};
   const dispatch = useDispatch<AppDispatch>();
-  const sessionData = useSelector(sessionDataSelector);
+  const storedRoute = useSelector(selectRoute);
+  const togglingActive = useSelector(selectLoadingRouteActive);
+  const [imageFailed, setImageFailed] = useState(false);
+  const [confirmingDeactivate, setConfirmingDeactivate] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
 
-  const getRouteData = React.useCallback(() => {
-    if (sessionData) {
-      dispatch(getRoute(id as string));
-    }
-  }, [sessionData, dispatch]);
+  // Ignore a route left in the store by a previous screen
+  const route = storedRoute?.id === id ? storedRoute : undefined;
 
+  // Fetch when the screen comes into focus (e.g. back from editing)
   useFocusEffect(
     React.useCallback(() => {
-      getRouteData();
-    }, [getRouteData])
+      dispatch(getRoute(id));
+    }, [dispatch, id])
   );
 
-  if (isLoading) {
-    return <LoadingScreen />;
+  if (!route) {
+    return (
+      <View style={[styles.screen, styles.content]}>
+        <View style={[styles.image, { backgroundColor: COLORS.skeleton }]} />
+        <View style={[styles.skeletonLine, { width: "60%", height: 24 }]} />
+        <View style={[styles.skeletonLine, { width: "90%" }]} />
+        <View style={[styles.skeletonLine, { height: 88 }]} />
+      </View>
+    );
   }
 
+  const { name, description, minutes, distance, hardness, isActive, mainImage } = route;
+  const difficulty = DIFFICULTIES.find((item) => item.value === hardness);
+
+  const changeActive = async (active: boolean) => {
+    setConfirmingDeactivate(false);
+    try {
+      await dispatch(setRouteActive({ id, isActive: active })).unwrap();
+      setMessage(active ? "La ruta está activa" : "La ruta se desactivó");
+    } catch {
+      setMessage("No pudimos cambiar el estado. Inténtalo de nuevo.");
+    }
+  };
+
   return (
-    <CustomSafeAreaView>
-      <View style={styles.container}>
-        <Surface style={styles.imageShadow} elevation={4}>
-          <Image source={{ uri: mainImage?.publicUrl }} style={styles.image} />
-        </Surface>
-        <Surface style={styles.section} elevation={2}>
-          <Text variant="titleLarge" style={styles.title}>
-            {name}
-          </Text>
-          <View style={styles.chipRow}>
-            <Chip
-              icon={() => (
-                <MaterialCommunityIcons name="run" color="white" size={18} />
-              )}
-              style={[
-                styles.chip,
-                { backgroundColor: getDifficultyColor(hardness|| undefined) },
-              ]}
-              textStyle={styles.chipText}
-            >
-              {getDifficultyTranslation(hardness || undefined)}
-            </Chip>
-            <Chip
-              icon={() => (
-                <MaterialCommunityIcons
-                  name={isActive ? "check-circle" : "close-circle"}
-                  color="white"
-                  size={18}
-                />
-              )}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: isActive ? "#4CAF50" : "#9E9E9E",
-                },
-              ]}
-              textStyle={styles.chipText}
-            >
-              {isActive? "Activo" : "Inactivo"}
-            </Chip>
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {mainImage?.publicUrl && !imageFailed ? (
+          <Image
+            source={{ uri: mainImage.publicUrl }}
+            style={styles.image}
+            resizeMode="cover"
+            onError={() => setImageFailed(true)}
+          />
+        ) : (
+          <View style={[styles.image, styles.imagePlaceholder]}>
+            <MaterialCommunityIcons name="image-filter-hdr" size={48} color={theme.colors.primary} style={{ opacity: 0.4 }} />
           </View>
-          <Text variant="bodyMedium" style={styles.description}>
-            {description}
-          </Text>
-          <View style={styles.infoRow}>
-            <MaterialCommunityIcons
-              name="clock-outline"
-              size={20}
-              color={theme.colors.primary}
-              style={styles.infoIcon}
-            />
-            <Text variant="bodyMedium" style={styles.infoText}>
-              Duración: <Text style={styles.value}>{minutes} minutos de aventura</Text>
+        )}
+
+        {/* Overview */}
+        <View>
+          <View style={styles.titleRow}>
+            <Text variant="headlineSmall" style={[styles.title, styles.flex]}>
+              {name}
             </Text>
+            <ActiveBadge isActive={isActive} size="medium" />
           </View>
-          <View style={styles.infoRow}>
-            <MaterialCommunityIcons
-              name="run"
-              size={20}
-              color={getDifficultyColor(hardness || undefined)}
-              style={styles.infoIcon}
-            />
-            <Text variant="bodyMedium" style={styles.infoText}>
-                Dificultad: <Text style={styles.value}>{getDifficultyTranslation(hardness || undefined)}</Text>
-              </Text>
-          </View>
-          <View style={styles.infoRow}>
-            <MaterialCommunityIcons
-              name={ isActive ? "check-circle" : "close-circle"}
-              size={20}
-              color={ isActive ? "#4CAF50" : "#9E9E9E"}
-              style={styles.infoIcon}
-            />
-            <Text variant="bodyMedium" style={styles.infoText}>
-              Estado:{" "}
-              <Text style={styles.value}>
-                { isActive ? "Activo" : "Inactivo"}
-              </Text>
+          <Text variant="bodySmall" style={styles.mutedText}>
+            {isActive
+              ? "Visible para los visitantes y abierta a agendamientos."
+              : "Oculta para los visitantes; no recibe agendamientos."}
+          </Text>
+          {!!description && (
+            <Text variant="bodyMedium" style={styles.description}>
+              {description}
             </Text>
-          </View>
-        </Surface>
-      </View>
-    </CustomSafeAreaView>
+          )}
+        </View>
+
+        {/* Facts */}
+        <View style={[styles.card, styles.facts]}>
+          <Fact icon="clock-outline" label="Duración" value={minutes ? `${minutes} min` : "—"} />
+          <View style={styles.factDivider} />
+          <Fact icon="map-marker-distance" label="Distancia" value={distance ? `${distance} km` : "—"} />
+          <View style={styles.factDivider} />
+          <Fact
+            icon={difficulty?.icon ?? "help"}
+            label="Dificultad"
+            value={difficulty ? getDifficultyTranslation(hardness) : "—"}
+            color={difficulty?.color}
+          />
+        </View>
+      </ScrollView>
+
+      <BottomActionBar>
+        <View style={styles.actions}>
+          <Button
+            mode="outlined"
+            icon={isActive ? "eye-off-outline" : "eye-outline"}
+            onPress={() => (isActive ? setConfirmingDeactivate(true) : changeActive(true))}
+            loading={togglingActive}
+            disabled={togglingActive}
+            style={[authFormStyles.submitButton, styles.flex]}
+            contentStyle={authFormStyles.submitButtonContent}
+          >
+            {isActive ? "Desactivar" : "Activar"}
+          </Button>
+          <Button
+            mode="contained"
+            icon="pencil"
+            onPress={() => router.push({ pathname: "/home/admin_organization/routeEdit", params: { id } })}
+            style={[authFormStyles.submitButton, styles.flex]}
+            contentStyle={authFormStyles.submitButtonContent}
+          >
+            Editar
+          </Button>
+        </View>
+      </BottomActionBar>
+
+      <ConfirmDialog
+        visible={confirmingDeactivate}
+        icon="eye-off-outline"
+        title="¿Desactivar ruta?"
+        message={`${name} dejará de verse para los visitantes y no recibirá nuevos agendamientos. Los ya agendados se mantienen. Puedes activarla de nuevo cuando quieras.`}
+        confirmLabel="Desactivar"
+        destructive
+        onConfirm={() => changeActive(false)}
+        onCancel={() => setConfirmingDeactivate(false)}
+      />
+      <Snackbar visible={!!message} onDismiss={() => setMessage(null)} duration={3000}>
+        {message}
+      </Snackbar>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f5f5f5" },
-  imageShadow: {
-    margin: 16,
-    borderRadius: 16,
-    overflow: "hidden",
+  screen: {
+    flex: 1,
+    backgroundColor: COLORS.screen,
+  },
+  flex: {
+    flex: 1,
+  },
+  content: {
+    padding: 16,
+    paddingBottom: 32,
+    gap: 16,
   },
   image: {
     width: "100%",
-    height: 220,
+    aspectRatio: 16 / 9,
     borderRadius: 16,
   },
-  section: {
-    marginHorizontal: 16,
-    marginBottom: 16,
-    borderRadius: 16,
-    padding: 20,
-    backgroundColor: "#fff",
+  imagePlaceholder: {
+    backgroundColor: COLORS.skeleton,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 4,
   },
   title: {
     fontWeight: "bold",
-    marginBottom: 8,
-    fontSize: 24,
-  },
-  chipRow: {
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 12,
-  },
-  chip: {
-    marginRight: 8,
-    borderRadius: 16,
-    height: 32,
-    alignItems: "center",
-  },
-  chipText: {
-    color: "white",
-    fontWeight: "bold",
-    fontSize: 14,
+    color: COLORS.text,
   },
   description: {
-    marginBottom: 16,
-    color: "#444",
+    color: COLORS.text,
+    marginTop: 12,
   },
-  infoRow: {
+  mutedText: {
+    color: COLORS.muted,
+  },
+  card: {
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: COLORS.card,
+    shadowColor: "#2E5C45",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 1,
+  },
+  facts: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 8,
   },
-  infoIcon: {
-    marginRight: 8,
+  fact: {
+    flex: 1,
+    alignItems: "center",
+    gap: 2,
   },
-  infoText: {
-    color: "#333",
-  },
-  value: {
-    color: "#222",
+  factValue: {
     fontWeight: "bold",
+    color: COLORS.text,
+    marginTop: 4,
+  },
+  factDivider: {
+    width: 1,
+    alignSelf: "stretch",
+    backgroundColor: COLORS.divider,
+  },
+  actions: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  skeletonLine: {
+    height: 14,
+    borderRadius: 8,
+    backgroundColor: COLORS.skeleton,
   },
 });
 

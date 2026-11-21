@@ -109,7 +109,7 @@ public class V003WorkflowDemoMigration implements MongoMigration {
                 .description("Generic route for API workflow tests")
                 .minutes("180")
                 .hardness(Hardness.MEDIUM)
-                .distance("12 km")
+                .distance("12")
                 .isActive(true)
                 .build());
 

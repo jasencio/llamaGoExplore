@@ -72,6 +72,7 @@ public class RouteService {
                         organization(userTmp.getOrganization()).
                         minutes(routeRequest.getMinutes()).
                         hardness(routeRequest.getHardness()).
+                        distance(routeRequest.getDistance()).
                         mainImage(fileSaved).
                         isActive(routeRequest.getIsActive()).build();
         Route createdRoute = routeRepository.save(route);
@@ -83,10 +84,6 @@ public class RouteService {
         if (route.isEmpty()) {
             throw new CustomException("Ruta no encontrada", HttpStatus.NOT_FOUND.value());
         }
-        if (routeRequest.getImageBase64() == null || routeRequest.getImageBase64().trim().isEmpty()) {
-            throw new IllegalArgumentException("Image cannot be null or empty");
-        }
-
         Route _route = route.get();
 
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -96,13 +93,16 @@ public class RouteService {
             throw new CustomException("Acceso no autorizado", HttpStatus.UNAUTHORIZED.value());
         }
 
-        File fileSaved;
-        try {
-             fileSaved = fileUtils.saveImageBase64(routeRequest.getImageBase64());
-        } catch (IOException e) {
-            throw new CustomException("Archivo no pudo ser guardado", HttpStatus.BAD_REQUEST.value());
+        // The photo is only replaced when a new one is sent
+        if (routeRequest.getImageBase64() != null && !routeRequest.getImageBase64().trim().isEmpty()) {
+            File fileSaved;
+            try {
+                fileSaved = fileUtils.saveImageBase64(routeRequest.getImageBase64());
+            } catch (IOException e) {
+                throw new CustomException("Archivo no pudo ser guardado", HttpStatus.BAD_REQUEST.value());
+            }
+            _route.setMainImage(fileSaved);
         }
-        _route.setMainImage(fileSaved);
 
         if (routeRequest.getName() != null) {
             _route.setName(routeRequest.getName());
@@ -123,7 +123,9 @@ public class RouteService {
         if (routeRequest.getDistance() != null) {
             _route.setDistance(routeRequest.getDistance());
         }
-        _route.setIsActive(routeRequest.getIsActive());
+        if (routeRequest.getIsActive() != null) {
+            _route.setIsActive(routeRequest.getIsActive());
+        }
 
         Route routeUpdated = routeRepository.save(_route);
         return ResponseUtil.success(routeUpdated);

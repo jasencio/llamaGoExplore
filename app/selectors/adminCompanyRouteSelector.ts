@@ -10,8 +10,7 @@ export const selectLoadingRoutesList = (state: RootState) => state.adminCompanyR
 export const selectLoadingRoute = (state: RootState) => state.adminCompanyRoute.loadingRoute;
 export const selectLoadingRouteUpdate = (state: RootState) => state.adminCompanyRoute.loadingRouteUpdate;
 export const selectLoadingRouteCreate = (state: RootState) => state.adminCompanyRoute.loadingRouteCreate;
+export const selectLoadingRouteActive = (state: RootState) => state.adminCompanyRoute.loadingRouteActive;
 
 export const selectRouteError = (state: RootState) => state.adminCompanyRoute.error;
 
-export const selectSuccessRouteUpdate = (state: RootState) => state.adminCompanyRoute.successRouteUpdate;
-export const selectSuccessRouteCreate = (state: RootState) => state.adminCompanyRoute.successRouteCreate;

@@ -1,290 +1,286 @@
+import React, { useMemo, useState } from "react";
+import { FlatList, Image, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { FAB, Searchbar, SegmentedButtons, Text, useTheme } from "react-native-paper";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import React from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  View,
-  TouchableOpacity,
-} from "react-native";
-import { Text, Card, Button, FAB, IconButton, Surface } from "react-native-paper";
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import CustomSafeAreaView from "@/components/CustomSafeAreaView";
-import { AppDispatch, RootState } from "@/store";
 import { useDispatch, useSelector } from "react-redux";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AppDispatch } from "@/store";
 import { getRoutes } from "@/slices/adminCompanyRouteSlice";
 import { sessionDataSelector } from "@/selectors/sessionSelector";
 import { selectLoadingRoutesList, selectRoutesList } from "@/selectors/adminCompanyRouteSelector";
-import LoadingScreen from "@/components/LoadingScreen";
-import { getDifficultyColor, getDifficultyTranslation, Hardness, Route } from "@/types/Route";
+import { Route } from "@/types/Route";
+import { ActiveBadge, DifficultyBadge } from "@/components/RouteBadges";
 
-interface RouteCardProps {
-  id: string;
-  route: Route;
-  onEdit: (id: string) => void;
-  onToggleStatus: (id: string) => void;
-}
+const COLORS = {
+  screen: "#F8F6F0",
+  card: "#FFFFFF",
+  text: "#1C1B1F",
+  muted: "#6B6B6B",
+  skeleton: "#ECE9E1",
+};
 
-const RouteCard = ({ 
-  id, 
-  route,
-  onEdit, 
-  onToggleStatus 
-}: RouteCardProps) => {
+type StatusFilter = "all" | "active" | "inactive";
+
+// "90 min · 3.5 km", leaving out what the route doesn't have
+const formatRouteFacts = (route: Route) =>
+  [route.minutes && `${route.minutes} min`, route.distance && `${route.distance} km`]
+    .filter(Boolean)
+    .join(" · ");
+
+const RouteRow = ({ route }: { route: Route }) => {
   const router = useRouter();
-  const { name,description,minutes,hardness, mainImage,isActive } = route || {};
+  const theme = useTheme();
+  const [imageFailed, setImageFailed] = useState(false);
+  const facts = formatRouteFacts(route);
 
   return (
-    <Surface style={styles.card} elevation={2}>
-      <View style={styles.cardHeader}>
-        <View style={styles.titleContainer}>
-          <Text variant="titleMedium" style={styles.cardTitle}>{name}</Text>
-          <View style={[styles.statusBadge, { backgroundColor: isActive ? '#4CAF50' : '#9E9E9E' }]}>
-            <Text style={styles.statusText}>{isActive ? 'Activo' : 'Inactivo'}</Text>
-          </View>
-        </View>
-        <IconButton
-          icon={isActive? 'eye-off' : 'eye'}
-          size={20}
-          onPress={() => onToggleStatus(id)}
+    <Pressable
+      onPress={() =>
+        router.push({ pathname: "/home/admin_organization/routeDetail", params: { id: route.id } })
+      }
+      accessibilityRole="button"
+      accessibilityLabel={`${route.name}, ${route.isActive ? "activa" : "inactiva"}`}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      {route.mainImage?.publicUrl && !imageFailed ? (
+        <Image
+          source={{ uri: route.mainImage.publicUrl }}
+          style={styles.thumbnail}
+          onError={() => setImageFailed(true)}
         />
-      </View>
-
-      <View style={styles.cardContent}>
-        <View style={styles.imageContainer}>
-          <Card.Cover source={{ uri: mainImage?.publicUrl }} style={styles.cardImage} />
-          <View style={[styles.difficultyChip, { backgroundColor: getDifficultyColor(hardness || undefined) }]}>
-            <Text style={styles.chipText}>{getDifficultyTranslation(hardness || undefined)}</Text>
-          </View>
+      ) : (
+        <View style={[styles.thumbnail, styles.thumbnailPlaceholder]}>
+          <MaterialCommunityIcons name="image-filter-hdr" size={24} color={theme.colors.primary} />
         </View>
-
-        <View style={styles.detailsContainer}>
-          <Text variant="bodyMedium" style={styles.description} numberOfLines={2}>
-            {description}
+      )}
+      <View style={styles.rowBody}>
+        <Text variant="titleSmall" style={styles.rowTitle} numberOfLines={1}>
+          {route.name}
+        </Text>
+        {!!facts && (
+          <Text variant="bodySmall" style={styles.mutedText} numberOfLines={1}>
+            {facts}
           </Text>
-          
-          <View style={styles.detailRow}>
-            <View style={styles.detailItem}>
-              <MaterialCommunityIcons name="clock-outline" size={20} color="#666" />
-              <Text variant="bodySmall" style={styles.detailText}>{minutes} minutos</Text>
-            </View>
-          </View>
+        )}
+        <View style={styles.badges}>
+          <ActiveBadge isActive={route.isActive} />
+          <DifficultyBadge hardness={route.hardness} />
         </View>
       </View>
-
-      <View style={styles.cardActions}>
-        <Button 
-          mode="outlined" 
-          onPress={() => onEdit(id)}
-          style={styles.editButton}
-          icon="pencil"
-        >
-          Editar
-        </Button>
-        <Button 
-          mode="contained" 
-          onPress={() => router.push(`/home/admin_organization/routeDetail?id=${id}`)}
-          style={styles.viewButton}
-        >
-          Vista previa
-        </Button>
-      </View>
-    </Surface>
+      <MaterialCommunityIcons name="chevron-right" size={24} color={COLORS.muted} />
+    </Pressable>
   );
 };
 
+const RowSkeleton = () => (
+  <View style={styles.row}>
+    <View style={[styles.thumbnail, { backgroundColor: COLORS.skeleton }]} />
+    <View style={styles.rowBody}>
+      <View style={[styles.skeletonLine, { width: "60%" }]} />
+      <View style={[styles.skeletonLine, { width: "35%" }]} />
+      <View style={[styles.skeletonLine, { width: "70%" }]} />
+    </View>
+  </View>
+);
+
 const AdminOrganizationRouteList = () => {
   const router = useRouter();
-
-  const isLoadingRoutesList = useSelector(selectLoadingRoutesList);
-  const routesList = useSelector(selectRoutesList);
-  const sessionData = useSelector(sessionDataSelector);
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const dispatch = useDispatch<AppDispatch>();
+  const routesList = useSelector(selectRoutesList);
+  const loading = useSelector(selectLoadingRoutesList);
+  const sessionData = useSelector(sessionDataSelector);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<StatusFilter>("all");
 
-
-  const getRoutesData = React.useCallback(() => {
+  const fetchRoutes = React.useCallback(() => {
     if (sessionData) {
       dispatch(getRoutes());
     }
   }, [sessionData, dispatch]);
 
-  // Fetch when screen comes into focus
+  // Fetch when the screen comes into focus (e.g. back from creating or editing)
   useFocusEffect(
     React.useCallback(() => {
-      getRoutesData();
-    }, [getRoutesData])
+      fetchRoutes();
+    }, [fetchRoutes])
   );
 
-  if (isLoadingRoutesList) {
-    return <LoadingScreen />;
-  }
+  const all = useMemo(
+    () => [...(routesList ?? [])].sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", "es")),
+    [routesList]
+  );
+  const activeCount = all.filter((route) => route.isActive).length;
 
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return all.filter(
+      (route) =>
+        (status === "all" || !!route.isActive === (status === "active")) &&
+        (!term ||
+          route.name?.toLowerCase().includes(term) ||
+          route.description?.toLowerCase().includes(term))
+    );
+  }, [all, query, status]);
 
-  const handleEdit = (id: string) => {
-    router.push(`/home/admin_organization/routeEdit?id=${id}`);
-  };
-
-  const handleToggleStatus = (id: string) => {
-    // TODO: Implement status toggle functionality
-    console.log("Toggle status for route:", id);
+  const renderEmpty = () => {
+    if (loading && !routesList) {
+      return (
+        <>
+          <RowSkeleton />
+          <RowSkeleton />
+          <RowSkeleton />
+        </>
+      );
+    }
+    const searching = !!query.trim() || status !== "all";
+    return (
+      <View style={styles.empty}>
+        <MaterialCommunityIcons
+          name={searching ? "magnify-close" : "map-marker-path"}
+          size={48}
+          color={theme.colors.primary}
+          style={{ opacity: 0.5 }}
+        />
+        <Text variant="titleMedium" style={styles.emptyTitle}>
+          {searching ? "Sin resultados" : "Aún no tienes rutas"}
+        </Text>
+        <Text variant="bodyMedium" style={[styles.mutedText, styles.center]}>
+          {searching
+            ? "Prueba con otro nombre o estado."
+            : "Crea la primera para que los visitantes puedan agendar una visita."}
+        </Text>
+      </View>
+    );
   };
 
   return (
-    <CustomSafeAreaView>
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <Text variant="bodyMedium" style={styles.subtitle}>
-            Administra las rutas disponibles para los exploradores
-          </Text>
-        </View>
-
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {routesList?.map((route: Route) => (
-            <RouteCard
-              key={route.id}
-              id={route.id}
-              route={route}
-              onEdit={handleEdit}
-              onToggleStatus={handleToggleStatus}
+    <View style={styles.screen}>
+      <FlatList
+        data={routesList ? filtered : []}
+        keyExtractor={(route) => route.id}
+        renderItem={({ item }) => <RouteRow route={item} />}
+        ListEmptyComponent={renderEmpty}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 96 }]}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        refreshControl={<RefreshControl refreshing={false} onRefresh={fetchRoutes} />}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <Searchbar
+              placeholder="Buscar ruta"
+              value={query}
+              onChangeText={setQuery}
+              style={styles.searchbar}
+              elevation={0}
             />
-          ))}
-        </ScrollView>
-
-        <FAB
-          icon="plus"
-          style={styles.fab}
-          onPress={() => {
-            router.push('/home/admin_organization/routeCreate');
-          }}
-          label="Nueva Ruta"
-        />
-      </View>
-    </CustomSafeAreaView>
+            <SegmentedButtons
+              value={status}
+              onValueChange={(value) => setStatus(value as StatusFilter)}
+              buttons={[
+                { value: "all", label: `Todas (${all.length})` },
+                { value: "active", label: `Activas (${activeCount})` },
+                { value: "inactive", label: `Inactivas (${all.length - activeCount})` },
+              ]}
+            />
+          </View>
+        }
+      />
+      <FAB
+        icon="plus"
+        label="Nueva"
+        onPress={() => router.push("/home/admin_organization/routeCreate")}
+        style={[styles.fab, { bottom: insets.bottom + 16, backgroundColor: theme.colors.primary }]}
+        color="#FFFFFF"
+        accessibilityLabel="Crear ruta"
+      />
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
-  },
-  header: {
-    padding: 16,
-    paddingBottom: 8,
-  },
-  title: {
-    fontWeight: 'bold',
-    color: '#1a1a1a',
-  },
-  subtitle: {
-    color: '#666',
-    marginTop: 4,
+    backgroundColor: COLORS.screen,
   },
   content: {
     padding: 16,
-    paddingTop: 8,
-    paddingBottom: 80, // Extra padding for FAB
   },
-  card: {
+  header: {
+    gap: 12,
     marginBottom: 16,
+  },
+  searchbar: {
     borderRadius: 12,
-    overflow: 'hidden',
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.card,
   },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+  pressed: {
+    opacity: 0.85,
   },
-  titleContainer: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  cardTitle: {
-    fontWeight: 'bold',
-  },
-  statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  statusText: {
-    color: 'white',
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  cardContent: {
-    padding: 12,
-  },
-  imageContainer: {
-    position: 'relative',
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
     marginBottom: 12,
-  },
-  cardImage: {
-    height: 160,
-    borderRadius: 8,
-  },
-  difficultyChip: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    padding: 12,
     borderRadius: 16,
+    backgroundColor: COLORS.card,
+    shadowColor: "#2E5C45",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 1,
   },
-  chipText: {
-    color: 'white',
-    fontSize: 12,
-    fontWeight: 'bold',
+  thumbnail: {
+    width: 72,
+    height: 72,
+    borderRadius: 12,
   },
-  detailsContainer: {
-    gap: 8,
+  thumbnailPlaceholder: {
+    backgroundColor: "rgba(46, 92, 69, 0.08)",
+    alignItems: "center",
+    justifyContent: "center",
   },
-  description: {
-    color: '#666',
-  },
-  detailRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  detailItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  rowBody: {
+    flex: 1,
     gap: 4,
   },
-  detailText: {
-    color: '#666',
+  rowTitle: {
+    fontWeight: "bold",
+    color: COLORS.text,
   },
-  cardActions: {
-    flexDirection: 'row',
-    padding: 12,
-    paddingTop: 0,
+  mutedText: {
+    color: COLORS.muted,
+  },
+  center: {
+    textAlign: "center",
+  },
+  badges: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 4,
+  },
+  skeletonLine: {
+    height: 12,
+    borderRadius: 4,
+    backgroundColor: COLORS.skeleton,
+  },
+  empty: {
+    alignItems: "center",
     gap: 8,
+    paddingVertical: 48,
+    paddingHorizontal: 24,
   },
-  editButton: {
-    flex: 1,
-  },
-  viewButton: {
-    flex: 1,
+  emptyTitle: {
+    fontWeight: "bold",
+    color: COLORS.text,
   },
   fab: {
-    position: 'absolute',
-    margin: 16,
-    right: 0,
-    bottom: 0,
+    position: "absolute",
+    right: 16,
   },
 });
 
 export default AdminOrganizationRouteList;
-function dispatch(arg0: any) {
-  throw new Error("Function not implemented.");
-}
-

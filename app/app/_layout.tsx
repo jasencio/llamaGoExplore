@@ -91,12 +91,12 @@ function AppContent() {
       {/*Administrador de Organización */}
       <Stack.Screen name="home/admin_organization/organizationProfile" options={{ title: "Mi Organización" }} />
       <Stack.Screen name="home/admin_organization/organizationProfileUpdate" options={{ title: "Actualizar Organización" }} />
-      <Stack.Screen name="home/admin_organization/routeList" options={{ title: "Gestión de Rutas" }} />
+      <Stack.Screen name="home/admin_organization/routeList" options={{ title: "Rutas" }} />
       <Stack.Screen name="home/admin_organization/guideList" options={{ title: "Guías" }} />
       <Stack.Screen name="home/admin_organization/guideDetail" options={{ title: "Guía" }} />
       <Stack.Screen name="home/admin_organization/appoinmentList" options={{ title: "Agendamientos" }} />
-      <Stack.Screen name="home/admin_organization/routeCreate" options={{ title: "Crear Ruta" }} />
-      <Stack.Screen name="home/admin_organization/routeEdit" options={{ title: "Editar Ruta" }} />
+      <Stack.Screen name="home/admin_organization/routeCreate" options={{ title: "Nueva ruta" }} />
+      <Stack.Screen name="home/admin_organization/routeEdit" options={{ title: "Editar ruta" }} />
       <Stack.Screen name="home/admin_organization/routeDetail" options={{ title: "Ruta" }} />
       {/*Admin */}
       <Stack.Screen name="home/admin/userList" options={{ title: "Usuarios" }} />

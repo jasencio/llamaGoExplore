@@ -1,5 +1,5 @@
 import { Organization } from "@/types/Organization";
-import { File, ImagePickerResult } from "./File";
+import { File } from "./File";
 
 export enum Hardness {
   LOW = "LOW",
@@ -26,7 +26,6 @@ export type RouteCreate = Omit<
   "id" | "organization" | "mainImage" | "createdAt" | "updatedAt"
 > & {
   imageBase64: string | null;
-  image: ImagePickerResult | null;
 };
 
 export type RouteUpdate = Omit<
