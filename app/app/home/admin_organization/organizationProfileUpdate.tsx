@@ -1,98 +1,53 @@
-import CustomSafeAreaView from "@/components/CustomSafeAreaView";
-import React from "react";
-import { View, StyleSheet } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import React, { useState } from "react";
+import { View } from "react-native";
+import { ActivityIndicator, Snackbar } from "react-native-paper";
+import { useRouter } from "expo-router";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch } from "@/store";
-import {
-  getOrganization,
-  updateOrganization,
-} from "@/slices/organizationSlice";
-import { sessionDataSelector } from "@/selectors/sessionSelector";
-import {
-  loadingSelector,
-  loadingOrganizationUpdateSelector,
-  successOrganizationUpdateSelector,
-  organizationSelector,
-} from "@/selectors/adminCompanySelector";
-import LoadingScreen from "@/components/LoadingScreen";
-import OrganizationForm, {
-  OrganizationFormData,
-} from "@/components/OrganizationForm";
-import { getAdminCompanyOrganization, updateAdminCompanyOrganization } from "@/slices/adminCompanySlice";
+import { loadingOrganizationUpdateSelector, organizationSelector } from "@/selectors/adminCompanySelector";
+import { updateAdminCompanyOrganization } from "@/slices/adminCompanySlice";
+import OrganizationForm, { OrganizationFormData } from "@/components/OrganizationForm";
 
 const OrganizationProfileUpdate = () => {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
-  const sessionData = useSelector(sessionDataSelector);
+  // Loaded by the profile screen this one is opened from
   const organization = useSelector(organizationSelector);
-  const isLoadingOrganization = useSelector(loadingSelector);
-  const isLoadingOrganizationUpdate = useSelector(
-    loadingOrganizationUpdateSelector
-  );
-  const successOrganizationUpdate = useSelector(
-    successOrganizationUpdateSelector
-  );
+  const saving = useSelector(loadingOrganizationUpdateSelector);
+  const [error, setError] = useState<string | null>(null);
 
-  const fetchOrganizationData = React.useCallback(() => {
-    if (sessionData) {
-      dispatch(getAdminCompanyOrganization());
-    }
-  }, [sessionData, dispatch]);
-
-  useFocusEffect(
-    React.useCallback(() => {
-      fetchOrganizationData();
-    }, [fetchOrganizationData])
-  );
-
-  const handleSubmit = (data: OrganizationFormData) => {
-    if (sessionData) {
-      dispatch(
-        updateAdminCompanyOrganization({
-          organization: {
-            ...data,
-          },
-          image: data.image,
-        })
-      );
-    }
-  };
-
-  const handleCancel = () => {
-    router.back();
-  };
-
-  React.useEffect(() => {
-    if (successOrganizationUpdate) {
+  const save = async ({ image, ...data }: OrganizationFormData) => {
+    try {
+      await dispatch(updateAdminCompanyOrganization({ organization: data, image })).unwrap();
       router.back();
+    } catch {
+      setError("No pudimos guardar los cambios. Inténtalo de nuevo.");
     }
-  }, [successOrganizationUpdate]);
+  };
 
-  if (isLoadingOrganization) {
-    return <LoadingScreen />;
+  if (!organization) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#F8F6F0" }}>
+        <ActivityIndicator />
+      </View>
+    );
   }
 
   return (
-    <CustomSafeAreaView edges={["left", "right"]}>
-      <View style={styles.container}>
-        <OrganizationForm
-          organization={organization}
-          isLoading={isLoadingOrganization}
-          isLoadingUpdate={isLoadingOrganizationUpdate}
-          onSubmit={handleSubmit}
-          onCancel={handleCancel}
-        />
-      </View>
-    </CustomSafeAreaView>
+    <>
+      {/* Activating or deactivating the organization is up to the system admin */}
+      <OrganizationForm
+        organization={organization}
+        isLoading={false}
+        isLoadingUpdate={saving}
+        onSubmit={save}
+        showActiveToggle={false}
+      />
+      <Snackbar visible={!!error} onDismiss={() => setError(null)} duration={4000}>
+        {error}
+      </Snackbar>
+    </>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#f5f5f5",
-  },
-});
 
 export default OrganizationProfileUpdate;

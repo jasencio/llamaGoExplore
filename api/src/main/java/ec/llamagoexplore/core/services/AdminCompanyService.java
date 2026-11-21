@@ -45,6 +45,8 @@ public class AdminCompanyService {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User userTmp = (User)authentication.getPrincipal();
         if(userTmp.getOrganization()!= null){
+            // Activating or deactivating an organization is up to the system admin
+            organizationRequest.setIsActive(null);
             return organizationService.updateOrganization(userTmp.getOrganization().getId(), organizationRequest);
         }
         return null;

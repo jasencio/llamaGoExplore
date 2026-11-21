@@ -89,8 +89,8 @@ function AppContent() {
       <Stack.Screen name="home/guides/assignmentList" options={{ title: "Asignaciones" }} />
 
       {/*Administrador de Organización */}
-      <Stack.Screen name="home/admin_organization/organizationProfile" options={{ title: "Mi Organización" }} />
-      <Stack.Screen name="home/admin_organization/organizationProfileUpdate" options={{ title: "Actualizar Organización" }} />
+      <Stack.Screen name="home/admin_organization/organizationProfile" options={{ title: "Mi organización" }} />
+      <Stack.Screen name="home/admin_organization/organizationProfileUpdate" options={{ title: "Editar organización" }} />
       <Stack.Screen name="home/admin_organization/routeList" options={{ title: "Rutas" }} />
       <Stack.Screen name="home/admin_organization/guideList" options={{ title: "Guías" }} />
       <Stack.Screen name="home/admin_organization/guideDetail" options={{ title: "Guía" }} />

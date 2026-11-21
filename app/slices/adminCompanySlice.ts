@@ -1,5 +1,4 @@
 import { Organization } from "@/types/Organization";
-import { ApiResponse } from "@/types/Api";
 import axiosInstance from "@/utils/axiosInstance";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 
@@ -8,6 +7,9 @@ interface ImagePickerResult {
   type?: string;
   fileName?: string;
 }
+// What the profile editor sends; the photo travels apart as imageBase64
+type OrganizationChanges = Omit<Organization, "id" | "createdAt" | "updatedAt" | "image">;
+
 interface AdminCompanyState {
   organization?: Organization;
   loading: boolean;
@@ -32,7 +34,7 @@ export const getAdminCompanyOrganization = createAsyncThunk(
         "admin-company/organization"
       );
       return response?.data;
-    } catch (error: any) {
+    } catch {
       return thunkAPI.rejectWithValue("Error al obtener la organización");
     }
   }
@@ -44,7 +46,7 @@ export const updateAdminCompanyOrganization = createAsyncThunk(
     {
       organization,
       image,
-    }: { organization: Omit<Organization, "id">; image?: ImagePickerResult },
+    }: { organization: OrganizationChanges; image?: ImagePickerResult },
     thunkAPI
   ) => {
     try {
@@ -60,17 +62,18 @@ export const updateAdminCompanyOrganization = createAsyncThunk(
         });
       }
 
-      const payload: Omit<Organization, "id"> & { imageBase64?: string } = {
+      const payload: OrganizationChanges & { imageBase64?: string } = {
         ...organization,
         ...(imageBase64 && { imageBase64 }),
       };
 
-      const response = await axiosInstance.put<ApiResponse<Organization>>(
+      // Answers with the organization itself; older versions wrapped it in { data }
+      const response = await axiosInstance.put<Organization | { data: Organization }>(
         "admin-company/organization",
         payload
       );
-      return response?.data;
-    } catch (error: any) {
+      return "data" in response.data ? response.data.data : response.data;
+    } catch {
       return thunkAPI.rejectWithValue("Error al actualizar la organización");
     }
   }
@@ -79,14 +82,18 @@ export const updateAdminCompanyOrganization = createAsyncThunk(
 export const adminCompanySlice = createSlice({
   name: "adminCompany",
   initialState,
-  reducers: {},
+  reducers: {
+    // The profile shows "Cambios guardados" once, then clears the flag
+    acknowledgeOrganizationUpdate: (state) => {
+      state.successOrganizationUpdate = false;
+    },
+  },
   extraReducers: (builder) => {
     builder
       .addCase(getAdminCompanyOrganization.pending, (state) => {
+        // The current organization stays while refreshing
         state.loading = true;
-        state.organization = undefined;
         state.error = null;
-        state.successOrganizationUpdate = false;
       })
       .addCase(getAdminCompanyOrganization.fulfilled, (state, action) => {
         state.loading = false;
@@ -103,7 +110,7 @@ export const adminCompanySlice = createSlice({
       })
       .addCase(updateAdminCompanyOrganization.fulfilled, (state, action) => {
         state.loadingOrganizationUpdate = false;
-        state.organization = action.payload.data;
+        state.organization = action.payload;
         state.successOrganizationUpdate = true;
       })
       .addCase(updateAdminCompanyOrganization.rejected, (state, action) => {
@@ -114,4 +121,5 @@ export const adminCompanySlice = createSlice({
   },
 });
 
+export const { acknowledgeOrganizationUpdate } = adminCompanySlice.actions;
 export default adminCompanySlice.reducer;

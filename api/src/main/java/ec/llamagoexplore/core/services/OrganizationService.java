@@ -117,8 +117,11 @@ public class OrganizationService {
             if (organizationRequest.getDaysWeekEnabled() != null) {
                 organization.setDaysWeekEnabled(organizationRequest.getDaysWeekEnabled());
             }
-            
-            organization.setIsActive(organizationRequest.getIsActive());
+
+            // Only when sent, so other updates keep the current status
+            if (organizationRequest.getIsActive() != null) {
+                organization.setIsActive(organizationRequest.getIsActive());
+            }
         }
 
         // Update image if provided
