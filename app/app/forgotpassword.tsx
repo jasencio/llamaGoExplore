@@ -35,6 +35,8 @@ const ForgotPasswordScreen = () => {
         value={email}
         onChangeText={setEmail}
         mode="outlined"
+        // iOS wraps long text onto a second line when not focused; keep it on one line
+        lineBreakModeIOS="tail"
         style={{ marginBottom: 20 }}
       />
 

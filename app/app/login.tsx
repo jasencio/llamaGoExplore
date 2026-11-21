@@ -122,6 +122,8 @@ const LoginScreen = () => {
             }}
             onBlur={onBlur}
             mode="outlined"
+            // iOS wraps long text onto a second line when not focused; keep it on one line
+            lineBreakModeIOS="tail"
             outlineStyle={authFormStyles.inputOutline}
             style={authFormStyles.input}
             error={!!errors.email}
@@ -152,6 +154,8 @@ const LoginScreen = () => {
             onBlur={onBlur}
             secureTextEntry={!showPassword}
             mode="outlined"
+            // iOS wraps long text onto a second line when not focused; keep it on one line
+            lineBreakModeIOS="tail"
             outlineStyle={authFormStyles.inputOutline}
             style={authFormStyles.input}
             error={!!errors.password}

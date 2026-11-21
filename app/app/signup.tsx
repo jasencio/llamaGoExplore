@@ -154,6 +154,8 @@ const SignUpScreen = () => {
             onChangeText={withClearError(onChange)}
             onBlur={onBlur}
             mode="outlined"
+            // iOS wraps long text onto a second line when not focused; keep it on one line
+            lineBreakModeIOS="tail"
             outlineStyle={authFormStyles.inputOutline}
             style={authFormStyles.input}
             error={!!errors.name}
@@ -178,6 +180,8 @@ const SignUpScreen = () => {
             onChangeText={withClearError(onChange)}
             onBlur={onBlur}
             mode="outlined"
+            // iOS wraps long text onto a second line when not focused; keep it on one line
+            lineBreakModeIOS="tail"
             outlineStyle={authFormStyles.inputOutline}
             style={authFormStyles.input}
             error={!!errors.phone}
@@ -208,6 +212,8 @@ const SignUpScreen = () => {
             onChangeText={withClearError(onChange)}
             onBlur={onBlur}
             mode="outlined"
+            // iOS wraps long text onto a second line when not focused; keep it on one line
+            lineBreakModeIOS="tail"
             outlineStyle={authFormStyles.inputOutline}
             style={authFormStyles.input}
             error={!!errors.email}
@@ -235,6 +241,8 @@ const SignUpScreen = () => {
             onBlur={onBlur}
             secureTextEntry={!showPassword}
             mode="outlined"
+            // iOS wraps long text onto a second line when not focused; keep it on one line
+            lineBreakModeIOS="tail"
             outlineStyle={authFormStyles.inputOutline}
             style={authFormStyles.input}
             error={!!errors.password}
@@ -270,6 +278,8 @@ const SignUpScreen = () => {
             onBlur={onBlur}
             secureTextEntry={!showConfirmPassword}
             mode="outlined"
+            // iOS wraps long text onto a second line when not focused; keep it on one line
+            lineBreakModeIOS="tail"
             outlineStyle={authFormStyles.inputOutline}
             style={authFormStyles.input}
             error={!!errors.confirmPassword}
