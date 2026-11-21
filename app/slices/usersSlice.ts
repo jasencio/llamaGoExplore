@@ -49,7 +49,7 @@ interface UsersState {
 
   export const updateUser = createAsyncThunk(
     "users/fetchUpdateUser",
-    async (user: User, thunkAPI) => {
+    async (user: Pick<User, "id"> & Partial<User>, thunkAPI) => {
       try {
         const response = await axiosInstance.put<User>(`config/user/${user.id}`, user);
         return response?.data;
@@ -66,8 +66,8 @@ interface UsersState {
     extraReducers: (builder) => {
       builder
         .addCase(fetchUsers.pending, (state) => {
+          // Keep the current list while refreshing
           state.loadingUsersList = true;
-          state.usersList = undefined;
           state.error = null;
           state.successUserUpdate = false;
         })
@@ -100,6 +100,9 @@ interface UsersState {
         .addCase(updateUser.fulfilled, (state, action) => {
           state.loadingUserUpdate = false;
           state.user = action.payload;
+          state.usersList = state.usersList?.map((user) =>
+            user.id === action.payload.id ? action.payload : user
+          );
           state.successUserUpdate = true;
         })
         .addCase(updateUser.rejected, (state, action) => {

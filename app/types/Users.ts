@@ -1,3 +1,5 @@
+import { File } from "@/types/File";
+
 export enum UserRole {
   ADMIN_SYSTEM = "ADMIN_SYSTEM",
   ADMIN_COMPANY = "ADMIN_COMPANY",
@@ -18,6 +20,7 @@ export interface User {
   email: string;
   phone: string;
   roles?: Array<UserRole>;
+  avatar?: File | null;
 }
 
 export interface UserListResponse extends Array<User> {}
