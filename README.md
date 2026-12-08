@@ -20,6 +20,14 @@ flowchart LR
     App -. loads images by public URL .-> S3
 ```
 
+See [docs/FLOWS.md](docs/FLOWS.md) for screenshots of the app's flows for each role.
+
+<p align="center">
+  <img src="docs/screenshots/tourist/01-explore.png" width="200" alt="Explore places">
+  <img src="docs/screenshots/tourist/03-booking.png" width="200" alt="Book a visit">
+  <img src="docs/screenshots/org-admin/01-home.png" width="200" alt="Organization admin home">
+</p>
+
 Redis is used for token blacklist operations. Mailpit catches email sent during local testing; inspect its inbox at `http://localhost:8025`.
 
 Uploaded images (organization and route photos) are stored in S3 and saved with a public URL that the app loads directly. In production the API talks to AWS S3. With the `test` profile it talks to a local RustFS container through the optional `aws.endpoint` setting (`TEST_AWS_ENDPOINT`), which switches the S3 client to that endpoint with path-style URLs. When `aws.endpoint` is not set, the client uses AWS as before.
