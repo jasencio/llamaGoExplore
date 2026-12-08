@@ -26,11 +26,11 @@ Uploaded images (organization and route photos) are stored in S3 and saved with 
 
 ## Visit Scheduling Workflow
 
-1. A visitor browses active organizations and their active routes.
-2. The visitor signs in, selects a route, date, start and end times, and group size.
+1. A visitor browses active organizations and their active routes, without signing in.
+2. The visitor signs in as a tourist and selects a route, a date, a free time slot, and the group size. Only tourists can book; staff accounts do not see booking or "Mis visitas".
 3. The API creates an appointment with `PENDING` status for the signed-in tourist.
-4. An organization administrator assigns a professional guide.
-5. The visitor and organization can review the appointment; the visitor can cancel it.
+4. An organization administrator assigns a professional guide, which confirms the appointment, or rejects it. They can later change the guide or cancel the visit.
+5. The guide sees the visit among their assignments; the tourist follows its status in "Mis visitas" and can cancel it.
 
 The API context path is `/api`. Main workflow endpoints include:
 
@@ -44,7 +44,11 @@ The API context path is `/api`. Main workflow endpoints include:
 | `POST` | `/api/explorer/appointments` | Schedule a visit |
 | `GET` | `/api/explorer/appointments` | List the signed-in tourist's appointments |
 | `DELETE` | `/api/explorer/appointments/{appointmentId}/cancel` | Cancel a tourist's appointment |
-| `POST` | `/api/admin/appointments/{appointmentId}/assignGuide` | Assign a guide to an appointment |
+| `GET` | `/api/admin-company/appointments` | List the organization's appointments |
+| `PATCH` | `/api/admin-company/appointments/{appointmentId}/assign-guide/{guideId}` | Assign or change the guide, confirming the appointment |
+| `PATCH` | `/api/admin-company/appointments/{appointmentId}/cancel` | Reject or cancel an appointment from the organization |
+| `POST` | `/api/admin/appointments/{appointmentId}/assignGuide` | Assign a guide to an appointment (older endpoint; the app uses `assign-guide`) |
+| `GET` | `/api/tourist-guide/appointments` | List the signed-in guide's assigned appointments |
 
 See the OpenAPI UI at `http://localhost:8080/api/swagger-ui/index.html` and the API specification at `http://localhost:8080/api/v3/api-docs`. The service status and release page is `http://localhost:8080/api/`.
 
@@ -66,7 +70,8 @@ Each management area of the API belongs to one role, enforced in `SecurityConfig
 |---|---|---|
 | `/auth/**`, `/user/session/logout` | Public | Sign in, sign up, token refresh, password recovery, sign out |
 | `GET /explorer/organizations/**`, `GET /explorer/routes/**` | Public | Guests browsing places and routes |
-| `/explorer/**` (appointments), `/user/**` (profile) | Any signed-in user | Booking visits, profile and profile photo |
+| `/explorer/appointments/**` | `TOURIST` | Booking and following visits |
+| Other `/explorer/**`, `/user/**` | Any signed-in user | Profile and profile photo |
 | `/config/**`, `/role/**` | `ADMIN_SYSTEM` | Managing users and organizations |
 | `/admin-company/**`, `/admin/**` | `ADMIN_COMPANY` | Managing their own organization: profile, routes, guides and appointments |
 | `/tourist-guide/**` | `TOURIST_GUIDE` | The guide's assigned appointments |
@@ -75,6 +80,10 @@ Each management area of the API belongs to one role, enforced in `SecurityConfig
 Requests without a valid access token to a protected path get `401` (`"Inicia sesión para continuar"`), which tells the app to refresh its token or ask the user to sign in. Requests with a role that does not own the path get `403` (`"No tienes permiso para esta acción"`).
 
 System administrators do not use the organization tools: those endpoints work on the user's own organization, and system administrators have none.
+
+Each user has one role. The only combination allowed is organization administrator plus guide, for people who run a small operator and also lead its visits; `PUT /config/user/{id}` rejects any other combination with `400`. Organization administrators and guides must belong to an organization. New accounts created from sign-up are tourists.
+
+In the app, tourists and guests open on "Explorar" and tourists have a "Mis visitas" tab. Staff accounts (guides and administrators) open on an "Inicio" tab with what needs them instead: bookings to confirm for organization administrators, the next visit for guides, and user and organization counts for system administrators.
 
 ## Run Locally
 

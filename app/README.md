@@ -61,7 +61,8 @@ npx jest --watchAll=false --runInBand
 | `app/home/admin_organization/` | Organization administrator: organization profile, routes, guides, and appointments |
 | `app/home/explorer/` | Visitor: browse routes and book appointments |
 | `app/home/guides/` | Guide: assigned appointments |
-| `screens/` | Tab screens used by `home.tsx` (locations, appointments, profile) |
+| `screens/` | Tab screens used by `home.tsx`: Explore (`locations.tsx`), "Mis visitas" (`appointments.tsx`), the staff "Inicio" (`staffHome.tsx`), and profile |
+| `hooks/` | `useCanBook` (only tourists book and see "Mis visitas") and `useNow` |
 | `components/` | Shared UI: layout, loading overlays with Lottie, forms, and cards |
 | `slices/`, `selectors/`, `store/` | Redux Toolkit state, persisted with `redux-persist` |
 | `types/` | TypeScript models matching the API payloads |
