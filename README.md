@@ -5,9 +5,7 @@
 **llamaGoExplore es una app móvil para reservar visitas de ecoturismo.** Une en un mismo lugar a los turistas que quieren conocer el Ecuador con las operadoras y los guías que los llevan, desde el Cotopaxi hasta el bosque nublado de Mindo.
 
 <p align="center">
-  <img src="docs/screenshots/tourist/01-explore.png" width="200" alt="Explorar lugares">
-  <img src="docs/screenshots/tourist/03-booking.png" width="200" alt="Reservar una visita">
-  <img src="docs/screenshots/org-admin/01-home.png" width="200" alt="Inicio del administrador de organización">
+  <img src="docs/media/demo-turista.gif" width="300" alt="Una turista explora las operadoras, elige la vuelta al cráter del Quilotoa y reserva una visita para el sábado">
 </p>
 
 ## Para quién es
@@ -19,6 +17,13 @@
 **Para el guía.** Abre la app y ve su próxima visita y todas las que tiene asignadas, con la ruta, la fecha y el tamaño del grupo.
 
 **Para emprendimientos pequeños y comunitarios.** Una misma persona puede administrar la operadora y guiar las visitas, algo común en el turismo comunitario.
+
+<p align="center">
+  <img src="docs/media/turista-explorar.jpg" width="180" alt="Turista: lugares para visitar">
+  <img src="docs/media/turista-ruta.jpg" width="180" alt="Turista: detalle de la ruta Vuelta al cráter del Quilotoa">
+  <img src="docs/media/operadora-inicio.jpg" width="180" alt="Operadora: reservas que esperan confirmación">
+  <img src="docs/media/guia-inicio.jpg" width="180" alt="Guía: su próxima visita">
+</p>
 
 ## Pruébala
 

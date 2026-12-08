@@ -4,6 +4,19 @@
 
 An ecotourism visit-planning application for discovering places and routes, scheduling visits, and connecting visitors with professional tourist guides.
 
+<p align="center">
+  <img src="docs/media/demo-turista.gif" width="300" alt="A tourist browses the operators, picks the Quilotoa crater loop and books a visit for Saturday">
+</p>
+
+<p align="center">
+  <img src="docs/media/turista-explorar.jpg" width="180" alt="Tourist: places to visit">
+  <img src="docs/media/turista-ruta.jpg" width="180" alt="Tourist: Quilotoa crater loop route details">
+  <img src="docs/media/operadora-inicio.jpg" width="180" alt="Operator: bookings waiting for confirmation">
+  <img src="docs/media/guia-inicio.jpg" width="180" alt="Guide: their next visit">
+</p>
+
+From left to right: two tourist screens, the operator's home and the guide's home, with the Ecuadorian demo data. The app's interface is in Spanish.
+
 ## Architecture
 
 - `app/`: Expo and React Native client. Expo Router provides file-based navigation; Redux Toolkit manages application state; Axios communicates with the API.
@@ -23,12 +36,6 @@ flowchart LR
 ```
 
 See [docs/FLOWS.md](docs/FLOWS.md) for screenshots of the app's flows for each role.
-
-<p align="center">
-  <img src="docs/screenshots/tourist/01-explore.png" width="200" alt="Explore places">
-  <img src="docs/screenshots/tourist/03-booking.png" width="200" alt="Book a visit">
-  <img src="docs/screenshots/org-admin/01-home.png" width="200" alt="Organization admin home">
-</p>
 
 Redis is used for token blacklist operations. Mailpit catches email sent during local testing; inspect its inbox at `http://localhost:8025`.
 

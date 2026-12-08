@@ -2,6 +2,8 @@
 
 Screenshots of the main flows in the llamaGoExplore app, one section per role. They were taken on an Android emulator (Pixel-size screen) running the app in Expo Go against the local API with the seeded demo data (`SEED_WORKFLOW_DATA=true`); see the [root README](../README.en.md) for how to run it. The app's interface is in Spanish.
 
+> These screenshots still show the earlier English demo data ("Workflow Tours"). The demo data is now in Spanish with Ecuadorian operators (migrations V007 and V008), and the accounts below are the current ones. Up-to-date screenshots of the main screens are in [docs/media/](media/).
+
 | Role | Signs in with | What they do |
 |---|---|---|
 | [Guest](#guest) | — | Browse places and routes, sign in or create an account |
