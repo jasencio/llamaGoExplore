@@ -1,0 +1,57 @@
+Licencia de llamaGoExplore
+
+Este archivo contiene la licencia oficial de llamaGoExplore. El archivo
+LICENSE.en contiene una traducción al inglés; si los dos textos difieren,
+prevalece este texto en español.
+
+---
+
+Condición de licencia "Commons Clause" v1.0
+
+El Licenciante le proporciona el Software bajo la Licencia, definida más abajo, sujeto a la siguiente condición.
+
+Sin perjuicio de las demás condiciones de la Licencia, la concesión de derechos de la Licencia no incluye, y la Licencia no le otorga, el derecho a Vender el Software.
+
+Para los efectos de lo anterior, "Vender" significa ejercer cualquiera o todos los derechos que la Licencia le otorga para proporcionar a terceros, a cambio de un pago u otra contraprestación (incluidos, sin limitación, los pagos por servicios de alojamiento, consultoría o soporte relacionados con el Software), un producto o servicio cuyo valor provenga, total o sustancialmente, de la funcionalidad del Software. Todo aviso de licencia o atribución que exija la Licencia debe incluir también este aviso de la Condición de Licencia "Commons Clause".
+
+Software: llamaGoExplore
+Licencia: MIT
+Licenciante: Javier Asencio
+
+---
+
+Licencia MIT
+
+Copyright (c) 2026 Javier Asencio
+
+Por la presente se concede permiso, de forma gratuita, a cualquier persona que
+obtenga una copia de este software y de los archivos de documentación
+asociados (el "Software"), para tratar el Software sin restricciones,
+incluidos, sin limitación, los derechos de usar, copiar, modificar, fusionar,
+publicar, distribuir, sublicenciar y/o vender copias del Software, y de
+permitir hacerlo a las personas a quienes se les proporcione el Software,
+con sujeción a las siguientes condiciones:
+
+El aviso de copyright anterior y este aviso de permiso deberán incluirse en
+todas las copias o partes sustanciales del Software.
+
+EL SOFTWARE SE PROPORCIONA "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO, EXPRESA O
+IMPLÍCITA, INCLUIDAS, ENTRE OTRAS, LAS GARANTÍAS DE COMERCIABILIDAD, DE
+IDONEIDAD PARA UN FIN DETERMINADO Y DE NO INFRACCIÓN. EN NINGÚN CASO LOS
+AUTORES O TITULARES DEL COPYRIGHT SERÁN RESPONSABLES DE NINGUNA RECLAMACIÓN,
+DAÑO U OTRA RESPONSABILIDAD, YA SEA EN UNA ACCIÓN CONTRACTUAL,
+EXTRACONTRACTUAL O DE OTRO TIPO, QUE SURJA DEL SOFTWARE, DE SU USO O DE OTRAS
+OPERACIONES CON EL SOFTWARE, O QUE ESTÉ RELACIONADA CON ELLOS.
+
+La condición "Commons Clause" de arriba limita esta licencia: el permiso de
+vender copias del Software no se concede.
+
+---
+
+Material de terceros
+
+Las fotos de demostración que se indican en
+api/src/main/resources/demo-images/CREDITS.md no están cubiertas por la
+licencia anterior. Cada una conserva la licencia que se indica para ella en
+ese archivo (Creative Commons Atribución-CompartirIgual, o dominio público).
+Las dependencias del proyecto conservan sus propias licencias.

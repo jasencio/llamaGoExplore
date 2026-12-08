@@ -267,3 +267,13 @@ Para agregar una migración:
 5. Inicia la API contra una base de datos de prueba y verifica el registro de la migración y los datos resultantes antes de usarla en otro lugar.
 
 No edites una versión de migración que ya se aplicó en una base de datos compartida; agrega una versión nueva para los cambios posteriores.
+
+## Licencia
+
+llamaGoExplore se distribuye bajo la licencia [MIT con la Commons Clause](LICENSE). En resumen:
+
+- **Puedes** usar, copiar, modificar y compartir el código gratis, también dentro de tu propio negocio.
+- **No puedes** venderlo: no puedes cobrar por el software ni por un producto o servicio cuyo valor venga sobre todo de él, como alojarlo para otros o dar soporte pagado sobre él.
+- Para usos que no permite la licencia, como revenderlo o integrarlo en un producto pagado, escribe a Javier Asencio (<asenciojav42@gmail.com>) para acordar una licencia comercial.
+
+Las fotos de demostración tienen sus propias licencias, indicadas en [`api/src/main/resources/demo-images/CREDITS.md`](api/src/main/resources/demo-images/CREDITS.md). Este resumen no reemplaza al texto de la licencia: el texto oficial está en español en [LICENSE](LICENSE), y hay una traducción al inglés en [LICENSE.en](LICENSE.en). Si difieren, prevalece el texto en español.

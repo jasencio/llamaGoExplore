@@ -245,3 +245,13 @@ To add a migration:
 5. Start the API against a test database and verify the migration record and resulting data before using it elsewhere.
 
 Do not edit a migration version that has already been applied to a shared database; add a new version for follow-up changes.
+
+## License
+
+llamaGoExplore is released under the MIT license with the Commons Clause. The official text is in Spanish in [LICENSE](LICENSE); [LICENSE.en](LICENSE.en) is an English translation, and the Spanish text prevails if they differ. In short:
+
+- **You may** use, copy, modify and share the code free of charge, including within your own business.
+- **You may not** sell it: you cannot charge for the software, or for a product or service whose value comes mainly from it, such as hosting it for others or paid support for it.
+- For uses the license does not allow, such as reselling it or building it into a paid product, contact Javier Asencio (<asenciojav42@gmail.com>) for a commercial license.
+
+The demo photos have their own licenses, listed in [`api/src/main/resources/demo-images/CREDITS.md`](api/src/main/resources/demo-images/CREDITS.md). This summary does not replace the license text.
