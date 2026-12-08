@@ -1,14 +1,14 @@
 # App Flows
 
-Screenshots of the main flows in the llamaGoExplore app, one section per role. They were taken on an Android emulator (Pixel-size screen) running the app in Expo Go against the local API with the seeded demo data (`SEED_WORKFLOW_DATA=true`); see the [root README](../README.md) for how to run it. The app's interface is in Spanish.
+Screenshots of the main flows in the llamaGoExplore app, one section per role. They were taken on an Android emulator (Pixel-size screen) running the app in Expo Go against the local API with the seeded demo data (`SEED_WORKFLOW_DATA=true`); see the [root README](../README.en.md) for how to run it. The app's interface is in Spanish.
 
 | Role | Signs in with | What they do |
 |---|---|---|
 | [Guest](#guest) | — | Browse places and routes, sign in or create an account |
-| [Tourist](#tourist) | `workflow.tourist@example.com` | Book visits and follow their status |
-| [Organization administrator](#organization-administrator) | `workflow.admin@example.com` | Confirm bookings by assigning a guide; manage routes, guides and the organization profile |
-| [Guide](#guide) | `workflow.guide@example.com` | See their next visit and assigned visits |
-| [System administrator](#system-administrator) | `workflow.system.admin@example.com` | Manage organizations and users |
+| [Tourist](#tourist) | `turista@llamagoexplore.ec` | Book visits and follow their status |
+| [Organization administrator](#organization-administrator) | `operador@llamagoexplore.ec` | Confirm bookings by assigning a guide; manage routes, guides and the organization profile |
+| [Guide](#guide) | `guia@llamagoexplore.ec` | See their next visit and assigned visits |
+| [System administrator](#system-administrator) | `sistema@llamagoexplore.ec` | Manage organizations and users |
 
 ## Guest
 

@@ -2,7 +2,7 @@
 
 Expo and React Native client for llamaGoExplore. Visitors browse organizations and routes and book visits; organization administrators manage routes, guides, and appointments; guides see their assignments; system administrators manage organizations and users.
 
-See the [root README](../README.md) for the architecture, the local Docker services, and how to run the API, and [docs/FLOWS.md](../docs/FLOWS.md) for screenshots of each role's flows.
+See the [root README](../README.en.md) for the architecture, the local Docker services, and how to run the API, and [docs/FLOWS.md](../docs/FLOWS.md) for screenshots of each role's flows.
 
 ## Requirements
 
