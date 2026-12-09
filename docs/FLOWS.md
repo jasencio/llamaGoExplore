@@ -1,113 +1,85 @@
-# App Flows
+# Flujos de la app
 
-Screenshots of the main flows in the llamaGoExplore app, one section per role. They were taken on an Android emulator (Pixel-size screen) running the app in Expo Go against the local API with the seeded demo data (`SEED_WORKFLOW_DATA=true`); see the [root README](../README.en.md) for how to run it. The app's interface is in Spanish.
+**Español** | [English](FLOWS.en.md)
 
-> These screenshots still show the earlier English demo data ("Workflow Tours"). The demo data is now in Spanish with Ecuadorian operators (migrations V007 and V008), and the accounts below are the current ones. Up-to-date screenshots of the main screens are in [docs/media/](media/).
+Las pantallas principales de llamaGoExplore, una sección por rol. Las capturas se tomaron en un emulador de Android con la app en Expo Go, conectada a la API local con los datos de demostración de Ecuador (`SEED_WORKFLOW_DATA=true`). Para ejecutarla, consulta el [README](../README.md).
 
-| Role | Signs in with | What they do |
+| Rol | Entra con | Qué hace |
 |---|---|---|
-| [Guest](#guest) | — | Browse places and routes, sign in or create an account |
-| [Tourist](#tourist) | `turista@llamagoexplore.ec` | Book visits and follow their status |
-| [Organization administrator](#organization-administrator) | `operador@llamagoexplore.ec` | Confirm bookings by assigning a guide; manage routes, guides and the organization profile |
-| [Guide](#guide) | `guia@llamagoexplore.ec` | See their next visit and assigned visits |
-| [System administrator](#system-administrator) | `sistema@llamagoexplore.ec` | Manage organizations and users |
+| [Invitado](#invitado) | — | Explora lugares y rutas, inicia sesión o crea una cuenta |
+| [Turista](#turista) | `turista@llamagoexplore.ec` | Reserva visitas y sigue su estado |
+| [Operadora](#operadora) | `operador@llamagoexplore.ec` | Confirma reservas asignando un guía; gestiona rutas, guías y el perfil de la organización |
+| [Guía](#guía) | `guia@llamagoexplore.ec` | Ve su próxima visita y todas las que tiene asignadas |
+| [Administrador del sistema](#administrador-del-sistema) | `sistema@llamagoexplore.ec` | Gestiona organizaciones y usuarios |
 
-## Guest
+Las contraseñas están en el [README](../README.md#cuentas-de-demostración).
 
-Anyone can browse places and routes without an account. Booking asks them to sign in.
+## Invitado
+
+Cualquiera puede explorar lugares y rutas sin cuenta. Para reservar, la app le pide iniciar sesión o registrarse.
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="screenshots/guest/01-explore.png" width="240" alt="Explore tab for a guest"><br><sub><b>1.</b> Explore: places to visit, with today's hours</sub></td>
-    <td align="center" width="33%"><img src="screenshots/guest/02-organization.png" width="240" alt="Organization screen"><br><sub><b>2.</b> Organization: opening hours and its routes</sub></td>
-    <td align="center" width="33%"><img src="screenshots/guest/03-route.png" width="240" alt="Route detail for a guest"><br><sub><b>3.</b> Route: details, meeting point, and a prompt to sign in to book</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="screenshots/guest/04-login.png" width="240" alt="Login screen"><br><sub><b>4.</b> Sign in, or keep exploring without an account</sub></td>
-    <td align="center"><img src="screenshots/guest/05-signup.png" width="240" alt="Sign-up screen"><br><sub><b>5.</b> Create an account (new accounts are tourists)</sub></td>
-    <td align="center"><img src="screenshots/guest/06-forgot-password.png" width="240" alt="Forgot password screen"><br><sub><b>6.</b> Password recovery by email</sub></td>
+    <td align="center" width="33%"><img src="screenshots/invitado-ruta.jpg" width="240" alt="Detalle de la ruta Laguna de Limpiopungo para un invitado"><br><sub><b>1.</b> Ruta: detalles, punto de encuentro y un aviso para iniciar sesión y agendar</sub></td>
+    <td align="center" width="33%"><img src="screenshots/invitado-registro.jpg" width="240" alt="Pantalla para crear una cuenta"><br><sub><b>2.</b> Crear cuenta (las cuentas nuevas son de turista)</sub></td>
+    <td width="33%"></td>
   </tr>
 </table>
 
-## Tourist
+## Turista
 
-A tourist picks a route, a day, a time slot and the group size. The booking stays pending until the organization assigns a guide.
+La turista elige una ruta, un día, un horario libre y el número de personas. La reserva queda pendiente hasta que la operadora le asigna un guía. El [GIF del README](../README.md) muestra este recorrido completo.
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="screenshots/tourist/01-explore.png" width="240" alt="Explore tab for a tourist"><br><sub><b>1.</b> Explore, with a badge for upcoming visits</sub></td>
-    <td align="center" width="33%"><img src="screenshots/tourist/02-route.png" width="240" alt="Route detail with booking button"><br><sub><b>2.</b> Route detail with "Agendar visita"</sub></td>
-    <td align="center" width="33%"><img src="screenshots/tourist/03-booking.png" width="240" alt="Booking form"><br><sub><b>3.</b> Booking: day, free time slots and group size</sub></td>
+    <td align="center" width="33%"><img src="screenshots/turista-reserva.jpg" width="240" alt="Formulario para agendar una visita"><br><sub><b>1.</b> Agendar: día, horarios libres y tamaño del grupo</sub></td>
+    <td align="center" width="33%"><img src="screenshots/turista-mis-visitas.jpg" width="240" alt="Pestaña Mis visitas"><br><sub><b>2.</b> "Mis visitas": la próxima primero, luego las siguientes y el historial</sub></td>
+    <td align="center" width="33%"><img src="screenshots/turista-visita-confirmada.jpg" width="240" alt="Detalle de una visita confirmada"><br><sub><b>3.</b> Una visita confirmada, con su guía y los siguientes pasos</sub></td>
+  </tr>
+</table>
+
+## Operadora
+
+Las cuentas del personal abren en "Inicio", con lo que necesita su atención, y no pueden reservar. Al asignar un guía, la reserva queda confirmada; la operadora también puede rechazarla, cambiar el guía o cancelar una visita confirmada.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="media/operadora-inicio.jpg" width="240" alt="Inicio de la operadora"><br><sub><b>1.</b> Inicio: reservas que esperan confirmación</sub></td>
+    <td align="center" width="33%"><img src="screenshots/operadora-agendamientos.jpg" width="240" alt="Lista de agendamientos"><br><sub><b>2.</b> Agendamientos: por confirmar, confirmadas e historial</sub></td>
+    <td align="center" width="33%"><img src="screenshots/operadora-reserva-pendiente.jpg" width="240" alt="Reserva pendiente"><br><sub><b>3.</b> Una reserva pendiente: rechazarla o asignar un guía</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="screenshots/tourist/04-booking-sent.png" width="240" alt="Booking sent"><br><sub><b>4.</b> Request sent, pending confirmation</sub></td>
-    <td align="center"><img src="screenshots/tourist/05-my-visits.png" width="240" alt="My visits tab"><br><sub><b>5.</b> "Mis visitas": next visit first, upcoming and history</sub></td>
-    <td align="center"><img src="screenshots/tourist/06-visit-detail.png" width="240" alt="Confirmed visit detail"><br><sub><b>6.</b> A confirmed visit with its guide and next steps</sub></td>
+    <td align="center"><img src="screenshots/operadora-asignar-guia.jpg" width="240" alt="Elegir un guía"><br><sub><b>4.</b> Elegir el guía; esto confirma la reserva</sub></td>
+    <td align="center"><img src="screenshots/operadora-reserva-confirmada.jpg" width="240" alt="Reserva confirmada"><br><sub><b>5.</b> Confirmada: cambiar el guía o cancelar la visita</sub></td>
+    <td align="center"><img src="screenshots/operadora-rutas.jpg" width="240" alt="Lista de rutas"><br><sub><b>6.</b> Rutas, filtradas por activas e inactivas</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="screenshots/tourist/07-profile.png" width="240" alt="Profile tab"><br><sub><b>7.</b> Profile: photo, visit counts and personal data</sub></td>
+    <td align="center"><img src="screenshots/operadora-editar-ruta.jpg" width="240" alt="Formulario para editar una ruta"><br><sub><b>7.</b> Editar una ruta: foto, datos, duración y distancia</sub></td>
+    <td align="center"><img src="screenshots/operadora-guias.jpg" width="240" alt="Lista de guías"><br><sub><b>8.</b> Guías, con sus próximas visitas</sub></td>
     <td></td>
-    <td></td>
   </tr>
 </table>
 
-## Organization administrator
+## Guía
 
-Staff accounts open on "Inicio", which shows what needs them, instead of "Mis visitas"; they cannot book. Assigning a guide confirms a pending booking; the administrator can also reject it, change the guide or cancel a confirmed visit.
+El guía abre la app en su próxima visita y ve todas las que tiene asignadas.
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="screenshots/org-admin/01-home.png" width="240" alt="Organization admin home"><br><sub><b>1.</b> Inicio: bookings waiting for confirmation</sub></td>
-    <td align="center" width="33%"><img src="screenshots/org-admin/02-side-menu.png" width="240" alt="Side menu"><br><sub><b>2.</b> Side menu with the organization tools</sub></td>
-    <td align="center" width="33%"><img src="screenshots/org-admin/03-appointments.png" width="240" alt="Appointment list"><br><sub><b>3.</b> Bookings: to confirm, confirmed and history</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="screenshots/org-admin/04-appointment-detail.png" width="240" alt="Pending appointment"><br><sub><b>4.</b> A pending booking: reject or assign a guide</sub></td>
-    <td align="center"><img src="screenshots/org-admin/05-assign-guide.png" width="240" alt="Assign guide sheet"><br><sub><b>5.</b> Pick a guide; this confirms the booking</sub></td>
-    <td align="center"><img src="screenshots/org-admin/06-appointment-confirmed.png" width="240" alt="Confirmed appointment"><br><sub><b>6.</b> Confirmed: change the guide or cancel the visit</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="screenshots/org-admin/07-routes.png" width="240" alt="Route list"><br><sub><b>7.</b> Routes, filtered by active and inactive</sub></td>
-    <td align="center"><img src="screenshots/org-admin/08-route-detail.png" width="240" alt="Route detail"><br><sub><b>8.</b> Route detail: deactivate or edit</sub></td>
-    <td align="center"><img src="screenshots/org-admin/09-route-edit.png" width="240" alt="Route edit form"><br><sub><b>9.</b> Edit a route: photo, details, duration and distance</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="screenshots/org-admin/10-guides.png" width="240" alt="Guide list"><br><sub><b>10.</b> Guides with their upcoming visits</sub></td>
-    <td align="center"><img src="screenshots/org-admin/11-guide-detail.png" width="240" alt="Guide detail"><br><sub><b>11.</b> A guide's upcoming visits</sub></td>
-    <td align="center"><img src="screenshots/org-admin/12-organization-profile.png" width="240" alt="Organization profile"><br><sub><b>12.</b> The organization's profile and opening hours</sub></td>
+    <td align="center" width="33%"><img src="media/guia-inicio.jpg" width="240" alt="Inicio del guía"><br><sub><b>1.</b> Inicio: la próxima visita y cómo llegar</sub></td>
+    <td align="center" width="33%"><img src="screenshots/guia-asignaciones.jpg" width="240" alt="Mis asignaciones"><br><sub><b>2.</b> "Mis asignaciones": próximas e historial</sub></td>
+    <td width="33%"></td>
   </tr>
 </table>
 
-## Guide
+## Administrador del sistema
 
-Guides open on their next visit and see every visit assigned to them.
-
-<table>
-  <tr>
-    <td align="center" width="33%"><img src="screenshots/guide/01-home.png" width="240" alt="Guide home"><br><sub><b>1.</b> Inicio: the next visit and directions</sub></td>
-    <td align="center" width="33%"><img src="screenshots/guide/02-assignments.png" width="240" alt="Assignment list"><br><sub><b>2.</b> "Mis asignaciones": upcoming and history</sub></td>
-    <td align="center" width="33%"><img src="screenshots/guide/03-assignment-detail.png" width="240" alt="Assignment detail"><br><sub><b>3.</b> Visit detail: when, where and who</sub></td>
-  </tr>
-</table>
-
-## System administrator
-
-System administrators manage organizations and users. Each user has one role; the only combination allowed is organization administrator plus guide, and both need an organization.
+El administrador del sistema gestiona organizaciones y usuarios. Cada usuario tiene un rol; la única combinación permitida es administrador de organización más guía, y los dos necesitan una organización.
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="screenshots/system-admin/01-home.png" width="240" alt="System admin home"><br><sub><b>1.</b> Inicio: users and active organizations</sub></td>
-    <td align="center" width="33%"><img src="screenshots/system-admin/02-organizations.png" width="240" alt="Organization list"><br><sub><b>2.</b> Organizations, filtered by status</sub></td>
-    <td align="center" width="33%"><img src="screenshots/system-admin/03-organization-detail.png" width="240" alt="Organization detail"><br><sub><b>3.</b> Organization detail: deactivate or edit</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="screenshots/system-admin/04-organization-form.png" width="240" alt="Create organization form"><br><sub><b>4.</b> Create an organization: photo and details</sub></td>
-    <td align="center"><img src="screenshots/system-admin/05-opening-hours.png" width="240" alt="Opening hours editor"><br><sub><b>5.</b> Opening hours for weekdays, Saturday and Sunday</sub></td>
-    <td align="center"><img src="screenshots/system-admin/06-users.png" width="240" alt="User list"><br><sub><b>6.</b> Users, filtered by role</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="screenshots/system-admin/07-user-detail.png" width="240" alt="User detail"><br><sub><b>7.</b> User detail with their role</sub></td>
-    <td align="center"><img src="screenshots/system-admin/08-user-roles.png" width="240" alt="Changing a user's roles"><br><sub><b>8.</b> Changing roles: a summary shows the change before saving</sub></td>
-    <td></td>
+    <td align="center" width="33%"><img src="screenshots/sistema-organizaciones.jpg" width="240" alt="Lista de organizaciones"><br><sub><b>1.</b> Organizaciones, filtradas por estado</sub></td>
+    <td align="center" width="33%"><img src="screenshots/sistema-usuarios.jpg" width="240" alt="Lista de usuarios"><br><sub><b>2.</b> Usuarios, con su rol</sub></td>
+    <td align="center" width="33%"><img src="screenshots/sistema-usuario.jpg" width="240" alt="Detalle de un usuario con dos roles"><br><sub><b>3.</b> Un usuario con la combinación permitida: administradora y guía</sub></td>
   </tr>
 </table>

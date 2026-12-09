@@ -35,7 +35,7 @@ flowchart LR
     App -. loads images by public URL .-> S3
 ```
 
-See [docs/FLOWS.md](docs/FLOWS.md) for screenshots of the app's flows for each role.
+See [docs/FLOWS.en.md](docs/FLOWS.en.md) for screenshots of the app's flows for each role.
 
 Redis is used for token blacklist operations. Mailpit catches email sent during local testing; inspect its inbox at `http://localhost:8025`.
 
