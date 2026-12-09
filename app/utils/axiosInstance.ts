@@ -42,16 +42,24 @@ axiosInstance.interceptors.response.use(
     return response;
   },
   (error) => {
-    console.error('❌ API Error:', {
-      url: error.config?.url,
-      method: error.config?.method?.toUpperCase(),
-      status: error.response?.status,
-      data: error.response?.data,
-      message: error.message,
-    });
+    // A 401 the refresh interceptor will renew is not an error yet: it logs it
+    // only if the renewal fails, and the retried request is logged on its own
+    if (!willRefresh(error)) {
+      logApiError(error);
+    }
     return Promise.reject(error);
   }
 );
+
+const logApiError = (error: AxiosError) => {
+  console.error('❌ API Error:', {
+    url: error.config?.url,
+    method: error.config?.method?.toUpperCase(),
+    status: error.response?.status,
+    data: error.response?.data,
+    message: error.message,
+  });
+};
 
 export const setAuthHeader = (token: string | null) => {
   if (token) {
@@ -109,6 +117,19 @@ const refreshAccessToken = async (): Promise<string> => {
 const isAuthRoute = (url?: string) =>
   !!url && (url.replace(/^\//, '').startsWith('auth/') || url.includes('user/session/logout'));
 
+// A signed-in request rejected with 401 for the first time, once refresh is set up
+const willRefresh = (error: AxiosError) => {
+  const request = error.config as RetriableRequest | undefined;
+  return (
+    !!refreshHandlers &&
+    error.response?.status === 401 &&
+    !!request &&
+    !request._retried &&
+    !!request.headers?.Authorization &&
+    !isAuthRoute(request.url)
+  );
+};
+
 // Renews the access token when a request fails with 401 and retries it once.
 // Call once at startup.
 export const setupAuthRefresh = (handlers: AuthRefreshHandlers) => {
@@ -119,18 +140,11 @@ export const setupAuthRefresh = (handlers: AuthRefreshHandlers) => {
   refreshHandlers = handlers;
 
   axiosInstance.interceptors.response.use(undefined, async (error: AxiosError) => {
-    const request = error.config as RetriableRequest | undefined;
-    const sentToken = !!request?.headers?.Authorization;
-    if (
-      error.response?.status !== 401 ||
-      !request ||
-      request._retried ||
-      !sentToken ||
-      isAuthRoute(request.url)
-    ) {
+    if (!willRefresh(error)) {
       return Promise.reject(error);
     }
 
+    const request = error.config as RetriableRequest;
     request._retried = true;
     try {
       refreshInFlight ??= refreshAccessToken().finally(() => {
@@ -140,6 +154,8 @@ export const setupAuthRefresh = (handlers: AuthRefreshHandlers) => {
       request.headers.Authorization = `Bearer ${token}`;
       return axiosInstance(request);
     } catch (refreshError) {
+      // The logging interceptor skipped this 401 expecting the renewal
+      logApiError(error);
       if (refreshError instanceof SessionExpiredError) {
         refreshHandlers?.onExpired();
       }

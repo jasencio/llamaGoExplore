@@ -37,6 +37,8 @@ axiosInstance.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
 };
 
 const refreshCall = jest.spyOn(axios, "post");
+const loggedErrors = jest.spyOn(globalThis.console, "error").mockImplementation(() => {});
+const loggedApiErrors = () => loggedErrors.mock.calls.filter(([label]) => label === "❌ API Error:");
 
 const refreshAnswers = (status: number) => {
   refreshCall.mockImplementation(async () => {
@@ -77,6 +79,8 @@ it("renews the access token once and retries every request that failed with 401"
   expect(await getRefreshToken()).toBe("refresh-2");
   expect(onRefreshed).toHaveBeenCalledWith({ token: "fresh", expiresIn: 1800000 });
   expect(onExpired).not.toHaveBeenCalled();
+  // The renewed 401s are not errors
+  expect(loggedApiErrors()).toHaveLength(0);
 });
 
 it("ends the session when the refresh token is rejected", async () => {
@@ -87,6 +91,9 @@ it("ends the session when the refresh token is rejected", async () => {
   });
   expect(onExpired).toHaveBeenCalledTimes(1);
   expect(onRefreshed).not.toHaveBeenCalled();
+  // The original 401 is logged once the renewal fails
+  expect(loggedApiErrors()).toHaveLength(1);
+  expect(loggedApiErrors()[0][1]).toMatchObject({ url: "user/profile/me", status: 401 });
 });
 
 it("keeps the session when the refresh fails for a network or server error", async () => {
@@ -114,4 +121,9 @@ it("does not try to refresh guest requests or auth routes", async () => {
 
   expect(refreshCall).not.toHaveBeenCalled();
   expect(onExpired).not.toHaveBeenCalled();
+  // Nothing renews these 401s, so they are logged right away
+  expect(loggedApiErrors().map(([, details]) => (details as { url: string }).url)).toEqual([
+    "explorer/organizations",
+    "auth/login",
+  ]);
 });
